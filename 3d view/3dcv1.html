@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>3D Model Customizer Pro — v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        .custom-scroll::-webkit-scrollbar { width: 8px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #4f46e5; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-track { background-color: #1f2937; }
+        #overlay-color { -webkit-appearance: none; -moz-appearance: none; appearance: none; border: none; padding: 0; cursor: pointer; }
+        #overlay-color::-webkit-color-swatch { border-radius: 8px; border: 2px solid #374151; }
+        #overlay-color::-moz-color-swatch { border-radius: 8px; border: 2px solid #374151; }
+        body { display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        @media (min-width:1024px) { body { flex-direction:row; } }
+        #container { flex-grow:1; position:relative; }
+        #controls { max-height:50vh; }
+        @media (min-width:1024px) { #controls { max-height:100vh; } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white font-sans">
+
+    <!-- Main Controls Panel -->
+    <div id="controls" class="w-full lg:w-96 bg-gray-800 p-6 flex flex-col space-y-4 shadow-2xl overflow-y-auto custom-scroll flex-shrink-0 order-2 lg:order-1">
+        <h1 class="text-2xl font-bold text-indigo-400">3D Customizer Pro — v2</h1>
+        <div class="flex space-x-2 pb-2 border-b border-gray-700">
+            <button id="light-toggle-button" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-3 rounded-lg shadow-md transition duration-200 text-sm">
+                Disable Lights
+            </button>
+            <button id="apply-button" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-3 rounded-lg shadow-md transition duration-200 text-sm" disabled>
+                Confirm Customization
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <!-- Model Upload -->
+            <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-300">1. Upload 3D Model (<span class="font-mono text-yellow-300">.glb</span>)</label>
+                <div class="flex items-center space-x-2">
+                    <input type="file" id="file-input" accept=".glb" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                    <button id="remove-model-button" class="hidden flex-shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-3 rounded-full text-xs">X</button>
+                </div>
+                <p id="model-status" class="text-xs text-yellow-500 mt-1">Ready for model upload.</p>
+            </div>
+
+            <!-- Texture Upload & Controls -->
+            <div class="space-y-2 p-3 border border-gray-700 rounded-lg">
+                <label class="block text-sm font-medium text-gray-300">2. Upload Base Texture (<span class="font-mono text-green-300">Image</span>)</label>
+                 <div class="flex items-center space-x-2">
+                    <input type="file" id="texture-input" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100 cursor-pointer">
+                    <button id="remove-texture-button" class="hidden flex-shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-3 rounded-full text-xs">X</button>
+                </div>
+                <p id="texture-status" class="text-xs text-gray-400 mt-1">Uses model's default map or white fallback.</p>
+                <div>
+                    <label for="texture-scale" id="texture-scale-label" class="block text-sm font-medium text-gray-400">Texture Repeat</label>
+                    <input type="range" id="texture-scale" min="1" max="100" step="0.1" value="1" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="texture-scale-value" class="text-xs text-indigo-400">Repeat: 1.0x</span>
+                </div>
+                 <div>
+                    <label for="texture-rotate" class="block text-sm font-medium text-gray-400">Texture Rotation</label>
+                    <input type="range" id="texture-rotate" min="0" max="360" step="1" value="0" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="texture-rotate-value" class="text-xs text-indigo-400">Rotate: 0°</span>
+                </div>
+                <div>
+                    <label for="texture-pos-x" class="block text-sm font-medium text-gray-400">Texture Position X</label>
+                    <input type="range" id="texture-pos-x" min="0" max="1" step="0.01" value="0" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                    <span id="texture-pos-x-value" class="text-xs text-indigo-400">X: 0.00</span>
+                </div>
+                <div>
+                    <label for="texture-pos-y" class="block text-sm font-medium text-gray-400">Texture Position Y</label>
+                    <input type="range" id="texture-pos-y" min="0" max="1" step="0.01" value="0" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer">
+                    <span id="texture-pos-y-value" class="text-xs text-indigo-400">Y: 0.00</span>
+                </div>
+            </div>
+
+            <!-- Logo Upload -->
+            <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-300">3. Logo Layers (<span class="font-mono text-pink-300">Add multiple</span>)</label>
+                <div class="flex items-center space-x-2">
+                    <input type="file" id="logo-input" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-pink-50 file:text-pink-700 hover:file:bg-pink-100 cursor-pointer" multiple>
+                    <button id="add-logo-button" class="flex-shrink-0 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 px-3 rounded-full text-xs">Add</button>
+                </div>
+                <p id="logo-status" class="text-xs text-gray-400 mt-1">No logos uploaded.</p>
+
+                <!-- Logo Layers List -->
+                <div id="logo-layers-list" class="mt-2 space-y-2"></div>
+            </div>
+
+            <!-- Save / Load -->
+            <div class="space-y-2 p-3 border border-gray-700 rounded-lg">
+                <h3 class="text-sm font-semibold text-gray-300">Save / Load</h3>
+                <div class="flex space-x-2">
+                    <button id="save-button" class="flex-1 bg-yellow-600 hover:bg-yellow-700 text-black font-semibold py-2 px-3 rounded-lg text-sm">💾 Save My Customization</button>
+                    <input type="file" id="load-save-input" accept="application/json" class="hidden">
+                    <button id="load-button" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-semibold py-2 px-3 rounded-lg text-sm">📂 Load Customization File</button>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">Save includes model (embedded), textures and logos as base64, plus all settings.</p>
+            </div>
+
+        </div>
+
+        <!-- UV Layer Customization Panel -->
+        <div class="space-y-3 pt-4 border-t border-gray-700" id="uv-controls">
+            <h2 class="text-lg font-semibold text-gray-300">UV Layer Customization</h2>
+            <div>
+                <label for="material-selector" class="block text-sm font-medium text-gray-400">Select UV Layer (Material Title)</label>
+                <select id="material-selector" class="mt-1 block w-full rounded-md bg-gray-700 border-gray-600 text-white shadow-sm p-2 focus:border-indigo-500 focus:ring-indigo-500" disabled>
+                    <option value="" disabled selected>Load model first...</option>
+                </select>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-sm font-medium text-gray-400">Live UV Layer Preview</label>
+                <canvas id="uv-preview-canvas" width="1024" height="1024" class="w-full h-auto bg-gray-700 rounded-lg shadow-inner border border-gray-700"></canvas>
+            </div>
+
+            <div class="space-y-2">
+                <div>
+                    <label for="overlay-color" class="block text-sm font-medium text-gray-400">Texture Tint (50% Mix)</label>
+                    <input type="color" id="overlay-color" value="#FFFFFF" class="mt-1 block w-full h-10 rounded-md bg-gray-700 border-gray-600 text-white shadow-sm p-1 cursor-pointer">
+                </div>
+
+                <div>
+                    <label for="base-color" class="block text-sm font-medium text-gray-400">Base Layer Color (separate from tint)</label>
+                    <input type="color" id="base-color" value="#ffffff" class="mt-1 block w-full h-10 rounded-md bg-gray-700 border-gray-600 text-white shadow-sm p-1 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Logo Transform Controls for Selected Logo Layer -->
+            <div class="p-3 border border-gray-700 rounded-lg space-y-2" id="logo-transform-panel">
+                 <h3 class="text-md font-semibold text-gray-300">Selected Logo Layer Transforms</h3>
+                <div>
+                    <label for="logo-pos-x" class="block text-sm font-medium text-gray-400">Logo Position X (UV 0 to 1)</label>
+                    <input type="range" id="logo-pos-x" min="0" max="1" step="0.01" value="0.5" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="pos-x-value" class="text-xs text-indigo-400">X: 0.50</span>
+                </div>
+
+                <div>
+                    <label for="logo-pos-y" class="block text-sm font-medium text-gray-400">Logo Position Y (UV 0 to 1)</label>
+                    <input type="range" id="logo-pos-y" min="0" max="1" step="0.01" value="0.5" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="pos-y-value" class="text-xs text-indigo-400">Y: 0.50</span>
+                </div>
+
+                <div>
+                    <label for="logo-scale" class="block text-sm font-medium text-gray-400">Logo Scale (0.05 to 5.0)</label>
+                    <input type="range" id="logo-scale" min="0.05" max="5.0" step="0.01" value="0.2" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="scale-value" class="text-xs text-indigo-400">Scale: 0.20</span>
+                </div>
+                 <div>
+                    <label for="logo-rotate" class="block text-sm font-medium text-gray-400">Logo Rotation</label>
+                    <input type="range" id="logo-rotate" min="0" max="360" step="1" value="0" class="mt-1 w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer range-lg">
+                    <span id="logo-rotate-value" class="text-xs text-indigo-400">Rotation: 0°</span>
+                </div>
+
+                <div>
+                    <label for="logo-layer-color" class="block text-sm font-medium text-gray-400">Logo Overlay Color (optional)</label>
+                    <input type="color" id="logo-layer-color" value="#ffffff" class="mt-1 block w-full h-10 rounded-md bg-gray-700 border-gray-600 text-white shadow-sm p-1 cursor-pointer">
+                </div>
+
+            </div>
+        </div>
+
+        <div id="message-box" class="mt-4 p-3 rounded-lg text-sm bg-blue-900 text-blue-200 hidden"></div>
+    </div>
+
+    <!-- 3D Viewer Container -->
+    <div id="container" class="flex-grow relative overflow-hidden order-1 lg:order-2">
+        <div id="loading-overlay" class="absolute inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-10">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-4 border-indigo-500 mx-auto"></div>
+                <p class="mt-4 text-lg text-indigo-300">Initializing 3D Viewer...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Logic -->
+    <script type="module">
+        let scene, camera, renderer, controls;
+        let model = null;
+        let uploadedModelDataUrl = null; // base64 of model if uploaded
+        let uploadedModelName = '';
+        let baseTextureImage = null;
+        let baseTextureDataUrl = null;
+        let logoLayers = []; // array of {image, name, dataUrl}
+        let logoConfigs = []; // per-layer configs
+        let isLightingEnabled = true;
+        let allMaterials = [];
+        const fallbackCanvas = document.createElement('canvas');
+
+        // Configuration state objects
+        const textureConfig = { 
+            scale: 1.0, 
+            rotation: 0,
+            position: { x: 0, y: 0 }
+        };
+
+        // per-material base colors (maps material index -> hex)
+        let materialBaseColors = [];
+
+        // UI state: which logo layer is selected in the UI
+        let selectedLogoLayerIndex = -1;
+
+        function initFallbackCanvas() {
+            fallbackCanvas.width = 1024; fallbackCanvas.height = 1024;
+            const ctx = fallbackCanvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, fallbackCanvas.width, fallbackCanvas.height);
+        }
+
+        function showMessage(message, type = 'info') {
+            const box = document.getElementById('message-box');
+            box.textContent = message;
+            box.className = 'mt-4 p-3 rounded-lg text-sm hidden';
+            if (type === 'error') box.classList.add('bg-red-900', 'text-red-200');
+            else if (type === 'success') box.classList.add('bg-green-900', 'text-green-200');
+            else box.classList.add('bg-blue-900', 'text-blue-200');
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 4500);
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function loadImageFile(fileOrDataUrl) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = "Anonymous";
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Image failed to load.'));
+                if (typeof fileOrDataUrl === 'string') img.src = fileOrDataUrl;
+                else img.src = URL.createObjectURL(fileOrDataUrl);
+            });
+        }
+        
+        function getCurrentBaseImage(material) {
+            if (baseTextureImage) return baseTextureImage;
+            const originalMaterial = material._originalMaterial || material;
+            if (originalMaterial.map && originalMaterial.map.image) return originalMaterial.map.image;
+            return fallbackCanvas;
+        }
+
+        function createBlendedTexture(baseImage, logoLayersArr, configs) {
+            const canvas = document.createElement('canvas');
+            const width = baseImage.naturalWidth || baseImage.width || 1024;
+            const height = baseImage.naturalHeight || baseImage.height || 1024;
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            // draw base
+            ctx.drawImage(baseImage, 0, 0, width, height);
+
+            // apply optional global overlay tint from configs.overlayColor (legacy)
+            if (configs && configs.overlayColor && configs.overlayColor !== '#FFFFFF') {
+                ctx.globalAlpha = 0.5;
+                ctx.fillStyle = configs.overlayColor;
+                ctx.fillRect(0, 0, width, height);
+                ctx.globalAlpha = 1.0;
+            }
+
+            // draw each logo layer in order
+            logoLayersArr.forEach((logoItem, i) => {
+                if (!logoItem || !logoItem.image) return;
+                const layerCfg = configs.layerConfigs && configs.layerConfigs[i] ? configs.layerConfigs[i] : configs.defaultLogo || {
+                    position: { x:0.5, y:0.5 }, scale:0.2, rotation:0, overlayColor:'#FFFFFF'
+                };
+                const logoSize = Math.min(width, height) * layerCfg.scale;
+                const x = width * layerCfg.position.x;
+                const y = height * (1.0 - layerCfg.position.y);
+
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate((layerCfg.rotation || 0) * Math.PI / 180);
+
+                if (layerCfg.overlayColor && layerCfg.overlayColor !== '#FFFFFF') {
+                    // draw logo normally, then tint it via 'source-atop' to keep base logo shape
+                    ctx.drawImage(logoItem.image, -logoSize / 2, -logoSize / 2, logoSize, logoSize);
+                    ctx.globalCompositeOperation = 'source-atop';
+                    ctx.fillStyle = layerCfg.overlayColor;
+                    ctx.globalAlpha = 0.8;
+                    ctx.fillRect(-logoSize/2, -logoSize/2, logoSize, logoSize);
+                    ctx.globalAlpha = 1.0;
+                    ctx.globalCompositeOperation = 'source-over';
+                } else {
+                    ctx.drawImage(logoItem.image, -logoSize / 2, -logoSize / 2, logoSize, logoSize);
+                }
+
+                ctx.restore();
+            });
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            texture.flipY = false;
+            return texture;
+        }
+
+        function populateMaterialSelector() {
+            const selector = document.getElementById('material-selector');
+            selector.innerHTML = '';
+            allMaterials = [];
+            materialBaseColors = [];
+            if (!model) {
+                selector.disabled = true;
+                document.getElementById('uv-controls').classList.add('opacity-50', 'pointer-events-none');
+                updateUVPreview(null, null);
+                return;
+            }
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach((mat, idx) => {
+                        if (!mat._originalMaterial) mat._originalMaterial = mat.clone();
+                        allMaterials.push({ mesh: child, material: mat, index: idx });
+                        const opt = document.createElement('option');
+                        opt.value = allMaterials.length - 1;
+                        opt.textContent = `Layer ${allMaterials.length}: ${mat.name || 'Untitled'}`;
+                        selector.appendChild(opt);
+                        // initialize base color list from material color
+                        materialBaseColors.push(mat.color ? `#${mat.color.getHexString()}` : '#ffffff');
+                    });
+                }
+            });
+            if (allMaterials.length > 0) {
+                selector.disabled = false;
+                document.getElementById('uv-controls').classList.remove('opacity-50', 'pointer-events-none');
+                selector.value = 0;
+                // set base color UI
+                document.getElementById('base-color').value = materialBaseColors[0] || '#ffffff';
+                applyCustomization();
+            } else {
+                selector.disabled = true;
+                document.getElementById('uv-controls').classList.add('opacity-50', 'pointer-events-none');
+                updateUVPreview(null, null);
+                showMessage("Model has no standard material layers.", 'info');
+            }
+        }
+
+        function updateUVPreview(material, texture) {
+            const canvas = document.getElementById('uv-preview-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#374151';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (!material || !texture || !texture.image) {
+                ctx.fillStyle = '#6b7280';
+                ctx.font = 'bold 24px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('No Layer Selected', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+            
+            const pattern = ctx.createPattern(texture.image, 'repeat');
+            const matrix = new DOMMatrix();
+            const imageWidth = texture.image.width;
+            const imageHeight = texture.image.height;
+
+            const offsetX = imageWidth * textureConfig.position.x;
+            const offsetY = imageHeight * textureConfig.position.y;
+            matrix.translateSelf(offsetX, offsetY);
+
+            matrix.translateSelf(imageWidth / 2, imageHeight / 2);
+            matrix.rotateSelf(textureConfig.rotation);
+            matrix.scaleSelf(textureConfig.scale, textureConfig.scale);
+            matrix.translateSelf(-imageWidth / 2, -imageHeight / 2);
+
+            pattern.setTransform(matrix);
+            ctx.fillStyle = pattern;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function applyCustomization(updatePreview = true) {
+            const selIndex = parseInt(document.getElementById('material-selector').value);
+            if (isNaN(selIndex) || !model || allMaterials.length === 0) {
+                if(updatePreview) updateUVPreview(null, null);
+                return;
+            }
+            
+            const entry = allMaterials[selIndex];
+            if (!entry) return;
+
+            const material = Array.isArray(entry.mesh.material) ? entry.mesh.material[entry.index] : entry.mesh.material;
+            if (!material) return;
+            
+            const baseImage = getCurrentBaseImage(material);
+            const combinedTexture = createBlendedTexture(baseImage, logoLayers, { overlayColor: document.getElementById('overlay-color').value, layerConfigs: logoConfigs });
+            
+            combinedTexture.wrapS = THREE.RepeatWrapping;
+            combinedTexture.wrapT = THREE.RepeatWrapping;
+            combinedTexture.repeat.set(textureConfig.scale, textureConfig.scale);
+            combinedTexture.offset.set(textureConfig.position.x, textureConfig.position.y);
+            combinedTexture.center.set(0.5, 0.5);
+            combinedTexture.rotation = textureConfig.rotation * Math.PI / 180;
+
+            if (material.map && material.map.isCanvasTexture) material.map.dispose();
+            material.map = combinedTexture;
+
+            // apply base color (separate from tint) — ensures logo colors remain unaffected
+            const baseHex = materialBaseColors[selIndex] || '#ffffff';
+            if (material.color) material.color.set(baseHex);
+
+            material.needsUpdate = true;
+
+            if (updatePreview) updateUVPreview(material, combinedTexture);
+        }
+
+        function toggleLighting() {
+            isLightingEnabled = !isLightingEnabled;
+            const button = document.getElementById('light-toggle-button');
+            button.textContent = isLightingEnabled ? 'Disable Lights' : 'Enable Lights';
+            button.classList.toggle('bg-red-600', !isLightingEnabled);
+            button.classList.toggle('bg-green-600', isLightingEnabled);
+            if (!model) return;
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach((mat, idx) => {
+                        const original = mat._originalMaterial || mat;
+                        let newMat;
+                        if (isLightingEnabled) newMat = original.clone();
+                        else newMat = new THREE.MeshBasicMaterial({ map: mat.map || original.map, color: original.color || 0xffffff });
+                        newMat.map = mat.map;
+                        newMat._originalMaterial = original;
+                        if (Array.isArray(child.material)) child.material[idx] = newMat;
+                        else child.material = newMat;
+                    });
+                }
+            });
+        }
+
+        // load GLB from a Blob (used for saved file load)
+        function loadGLBModelFromBlob(blob, name = 'model.glb') {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            const url = URL.createObjectURL(blob);
+            const loader = new THREE.GLTFLoader();
+            loader.load(url, (gltf) => {
+                resetModel(false);
+                model = gltf.scene;
+                scene.add(model);
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                model.position.sub(center);
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                const fitDistance = maxDim / (2 * Math.tan(camera.fov * Math.PI / 360));
+                camera.position.set(0, 0, fitDistance * 1.5);
+                camera.near = Math.max(0.1, fitDistance / 100);
+                camera.far = fitDistance * 5;
+                camera.updateProjectionMatrix();
+                controls.target.set(0, 0, 0);
+                controls.update();
+                resetTexture(false);
+                resetLogos(false);
+                populateMaterialSelector();
+                document.getElementById('model-status').textContent = `Model: ${name}`;
+                document.getElementById('apply-button').disabled = false;
+                document.getElementById('loading-overlay').classList.add('hidden');
+                document.getElementById('remove-model-button').classList.remove('hidden');
+                URL.revokeObjectURL(url);
+                showMessage("Model loaded! Select a layer to customize.", 'success');
+            }, null, (error) => {
+                document.getElementById('model-status').textContent = 'Error loading model.';
+                document.getElementById('loading-overlay').classList.add('hidden');
+                URL.revokeObjectURL(url);
+                showMessage("Failed to load model. Ensure it's a valid GLB file.", 'error');
+            });
+        }
+
+        function loadGLBModel(file) {
+            // read and store model data url for saving later
+            readFileAsDataURL(file).then((dataUrl) => {
+                uploadedModelDataUrl = dataUrl;
+                uploadedModelName = file.name || 'model.glb';
+            }).catch(()=>{});
+            // then load normally
+            loadGLBModelFromBlob(file, file.name || 'model.glb');
+        }
+        
+        function resetModel(showMsg = true) {
+            if (model) scene.remove(model);
+            model = null; allMaterials = [];
+            document.getElementById('file-input').value = '';
+            document.getElementById('remove-model-button').classList.add('hidden');
+            document.getElementById('model-status').textContent = 'Ready for model upload.';
+            uploadedModelDataUrl = null; uploadedModelName = '';
+            populateMaterialSelector();
+            if (showMsg) showMessage('Model removed.', 'info');
+        }
+
+        function resetTexture(showMsg = true) {
+            baseTextureImage = null; baseTextureDataUrl = null;
+            document.getElementById('texture-input').value = '';
+            document.getElementById('remove-texture-button').classList.add('hidden');
+            document.getElementById('texture-status').textContent = "Uses model's default map or white fallback.";
+
+            textureConfig.scale = 1.0;
+            textureConfig.rotation = 0;
+            textureConfig.position.x = 0;
+            textureConfig.position.y = 0;
+            document.getElementById('texture-scale').value = 1.0;
+            document.getElementById('texture-rotate').value = 0;
+            document.getElementById('texture-pos-x').value = 0;
+            document.getElementById('texture-pos-y').value = 0;
+            document.getElementById('texture-scale-value').textContent = 'Repeat: 1.0x';
+            document.getElementById('texture-rotate-value').textContent = 'Rotate: 0°';
+            document.getElementById('texture-pos-x-value').textContent = 'X: 0.00';
+            document.getElementById('texture-pos-y-value').textContent = 'Y: 0.00';
+
+            if (allMaterials.length > 0) applyCustomization();
+            if (showMsg) showMessage('Base texture removed.', 'info');
+        }
+
+        function resetLogos(showMsg = true) {
+            logoLayers = [];
+            logoConfigs = [];
+            selectedLogoLayerIndex = -1;
+            document.getElementById('logo-input').value = '';
+            document.getElementById('logo-status').textContent = 'No logos uploaded.';
+            renderLogoLayersList();
+            if (allMaterials.length > 0) applyCustomization();
+            if (showMsg) showMessage('Logo layers reset.', 'info');
+        }
+
+        function renderLogoLayersList() {
+            const container = document.getElementById('logo-layers-list');
+            container.innerHTML = '';
+            if (logoLayers.length === 0) return;
+            logoLayers.forEach((item, i) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-gray-700 p-2 rounded-md';
+
+                const left = document.createElement('div');
+                left.className = 'flex items-center space-x-2';
+                const thumb = document.createElement('img');
+                thumb.src = item.dataUrl || (item.image && item.image.src) || '';
+                thumb.className = 'h-8 w-8 object-cover rounded';
+                thumb.alt = item.name || `Logo ${i+1}`;
+                const title = document.createElement('div');
+                title.innerHTML = `<div class=\"text-sm font-medium\">${item.name || 'Logo ' + (i+1)}</div><div class=\"text-xs text-gray-400\">Layer ${i+1}</div>`;
+                left.appendChild(thumb);
+                left.appendChild(title);
+
+                const right = document.createElement('div');
+                right.className = 'flex items-center space-x-2';
+                const selectBtn = document.createElement('button');
+                selectBtn.className = 'bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-1 px-2 rounded';
+                selectBtn.textContent = (selectedLogoLayerIndex === i) ? 'Selected' : 'Select';
+                selectBtn.addEventListener('click', () => { selectedLogoLayerIndex = i; loadLogoTransformUI(i); renderLogoLayersList(); });
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'bg-red-600 hover:bg-red-700 text-white text-xs font-semibold py-1 px-2 rounded';
+                removeBtn.textContent = 'Remove';
+                removeBtn.addEventListener('click', () => { logoLayers.splice(i,1); logoConfigs.splice(i,1); if (selectedLogoLayerIndex === i) selectedLogoLayerIndex = -1; renderLogoLayersList(); applyCustomization(true); showMessage('Logo layer removed.', 'info'); });
+
+                right.appendChild(selectBtn);
+                right.appendChild(removeBtn);
+
+                row.appendChild(left);
+                row.appendChild(right);
+                container.appendChild(row);
+            });
+        }
+
+        function loadLogoTransformUI(layerIndex) {
+            if (layerIndex < 0 || layerIndex >= logoLayers.length) return;
+            const cfg = logoConfigs[layerIndex] || { position:{x:0.5,y:0.5}, scale:0.2, rotation:0, overlayColor:'#ffffff' };
+            document.getElementById('logo-pos-x').value = cfg.position.x;
+            document.getElementById('pos-x-value').textContent = `X: ${cfg.position.x.toFixed(2)}`;
+            document.getElementById('logo-pos-y').value = cfg.position.y;
+            document.getElementById('pos-y-value').textContent = `Y: ${cfg.position.y.toFixed(2)}`;
+            document.getElementById('logo-scale').value = cfg.scale;
+            document.getElementById('scale-value').textContent = `Scale: ${cfg.scale.toFixed(2)}`;
+            document.getElementById('logo-rotate').value = cfg.rotation;
+            document.getElementById('logo-rotate-value').textContent = `Rotation: ${cfg.rotation}°`;
+            document.getElementById('logo-layer-color').value = cfg.overlayColor || '#ffffff';
+        }
+
+        // --- Event Listeners ---
+        document.getElementById('file-input').addEventListener('change', async (e) => {
+            const f = e.target.files[0]; if (!f) return; loadGLBModel(f);
+        });
+        document.getElementById('remove-model-button').addEventListener('click', () => resetModel());
+        document.getElementById('texture-input').addEventListener('change', async (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            try {
+                baseTextureDataUrl = await readFileAsDataURL(file);
+                baseTextureImage = await loadImageFile(baseTextureDataUrl);
+                document.getElementById('texture-status').textContent = `Texture: ${file.name}`;
+                document.getElementById('remove-texture-button').classList.remove('hidden');
+                applyCustomization(true);
+            } catch (err) { resetTexture(); showMessage("Error loading texture.", 'error'); }
+        });
+        document.getElementById('remove-texture-button').addEventListener('click', () => resetTexture());
+
+        // Logo input - supports multiple files
+        document.getElementById('logo-input').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+            for (const file of files) {
+                try {
+                    const dataUrl = await readFileAsDataURL(file);
+                    const img = await loadImageFile(dataUrl);
+                    logoLayers.push({ image: img, name: file.name, dataUrl });
+                    logoConfigs.push({ position:{x:0.5,y:0.5}, scale:0.2, rotation:0, overlayColor:'#ffffff' });
+                } catch (err) { showMessage('Error loading one of the logos.', 'error'); }
+            }
+            document.getElementById('logo-status').textContent = `${logoLayers.length} logo layer(s)`;
+            renderLogoLayersList();
+            applyCustomization(true);
+        });
+
+        // Add logo button triggers file input click for convenience
+        document.getElementById('add-logo-button').addEventListener('click', () => document.getElementById('logo-input').click());
+
+        document.getElementById('material-selector').addEventListener('change', () => {
+            const idx = parseInt(document.getElementById('material-selector').value);
+            if (!isNaN(idx)) document.getElementById('base-color').value = materialBaseColors[idx] || '#ffffff';
+            applyCustomization(true);
+        });
+
+        document.getElementById('overlay-color').addEventListener('input', (e) => {
+            applyCustomization(true);
+        });
+
+        document.getElementById('base-color').addEventListener('input', (e) => {
+            const selIndex = parseInt(document.getElementById('material-selector').value);
+            if (isNaN(selIndex) || !allMaterials[selIndex]) return;
+            materialBaseColors[selIndex] = e.target.value;
+            applyCustomization(true);
+        });
+
+        document.getElementById('texture-scale').addEventListener('input', (e) => {
+            textureConfig.scale = parseFloat(e.target.value);
+            document.getElementById('texture-scale-value').textContent = `Repeat: ${textureConfig.scale.toFixed(1)}x`;
+            applyCustomization(true);
+        });
+        document.getElementById('texture-rotate').addEventListener('input', (e) => {
+            textureConfig.rotation = parseInt(e.target.value);
+            document.getElementById('texture-rotate-value').textContent = `Rotate: ${textureConfig.rotation}°`;
+            applyCustomization(true);
+        });
+        document.getElementById('texture-pos-x').addEventListener('input', (e) => {
+            textureConfig.position.x = parseFloat(e.target.value);
+            document.getElementById('texture-pos-x-value').textContent = `X: ${textureConfig.position.x.toFixed(2)}`;
+            applyCustomization(true);
+        });
+        document.getElementById('texture-pos-y').addEventListener('input', (e) => {
+            textureConfig.position.y = parseFloat(e.target.value);
+            document.getElementById('texture-pos-y-value').textContent = `Y: ${textureConfig.position.y.toFixed(2)}`;
+            applyCustomization(true);
+        });
+
+        // Logo transform controls (apply to selected logo layer)
+        document.getElementById('logo-pos-x').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            document.getElementById('pos-x-value').textContent = `X: ${v.toFixed(2)}`;
+            if (selectedLogoLayerIndex >= 0 && logoConfigs[selectedLogoLayerIndex]) {
+                logoConfigs[selectedLogoLayerIndex].position.x = v;
+                applyCustomization(true);
+            }
+        });
+        document.getElementById('logo-pos-y').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            document.getElementById('pos-y-value').textContent = `Y: ${v.toFixed(2)}`;
+            if (selectedLogoLayerIndex >= 0 && logoConfigs[selectedLogoLayerIndex]) {
+                logoConfigs[selectedLogoLayerIndex].position.y = v;
+                applyCustomization(true);
+            }
+        });
+        document.getElementById('logo-scale').addEventListener('input', (e) => {
+            const v = parseFloat(e.target.value);
+            document.getElementById('scale-value').textContent = `Scale: ${v.toFixed(2)}`;
+            if (selectedLogoLayerIndex >= 0 && logoConfigs[selectedLogoLayerIndex]) {
+                logoConfigs[selectedLogoLayerIndex].scale = v;
+                applyCustomization(true);
+            }
+        });
+        document.getElementById('logo-rotate').addEventListener('input', (e) => {
+            const v = parseInt(e.target.value,10);
+            document.getElementById('logo-rotate-value').textContent = `Rotation: ${v}°`;
+            if (selectedLogoLayerIndex >= 0 && logoConfigs[selectedLogoLayerIndex]) {
+                logoConfigs[selectedLogoLayerIndex].rotation = v;
+                applyCustomization(true);
+            }
+        });
+        document.getElementById('logo-layer-color').addEventListener('input', (e) => {
+            const v = e.target.value;
+            if (selectedLogoLayerIndex >= 0 && logoConfigs[selectedLogoLayerIndex]) {
+                logoConfigs[selectedLogoLayerIndex].overlayColor = v;
+                applyCustomization(true);
+            }
+        });
+
+        document.getElementById('apply-button').addEventListener('click', () => showMessage("Customization confirmed!", 'success'));
+        document.getElementById('light-toggle-button').addEventListener('click', toggleLighting);
+
+        // Save / Load handlers
+        document.getElementById('save-button').addEventListener('click', () => saveCustomization());
+        document.getElementById('load-button').addEventListener('click', () => document.getElementById('load-save-input').click());
+        document.getElementById('load-save-input').addEventListener('change', (e) => {
+            const file = e.target.files[0]; if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try { const json = JSON.parse(reader.result); loadCustomization(json); } catch (err) { showMessage('Invalid save file', 'error'); }
+            };
+            reader.readAsText(file);
+        });
+
+        function saveCustomization() {
+            const saveObj = {
+                version: 2,
+                model: uploadedModelDataUrl || null,
+                modelName: uploadedModelName || null,
+                baseTexture: baseTextureDataUrl || null,
+                textureConfig,
+                overlayColor: document.getElementById('overlay-color').value,
+                materialBaseColors,
+                logoLayers: logoLayers.map((l, i) => ({ name: l.name, dataUrl: l.dataUrl, config: logoConfigs[i] || { position:{x:0.5,y:0.5}, scale:0.2, rotation:0, overlayColor:'#ffffff' } })),
+            };
+            const blob = new Blob([JSON.stringify(saveObj)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (uploadedModelName ? uploadedModelName.replace(/\.glb$/i,'') : 'customization') + '.custom.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showMessage('Customization saved to file.', 'success');
+        }
+
+        async function loadCustomization(saveObj) {
+            try {
+                // model (if embedded)
+                if (saveObj.model) {
+                    // model is a data URL -> convert to blob
+                    const res = await fetch(saveObj.model);
+                    const blob = await res.blob();
+                    uploadedModelDataUrl = saveObj.model;
+                    uploadedModelName = saveObj.modelName || 'model.glb';
+                    loadGLBModelFromBlob(blob, uploadedModelName);
+                }
+                // base texture
+                if (saveObj.baseTexture) {
+                    baseTextureDataUrl = saveObj.baseTexture;
+                    baseTextureImage = await loadImageFile(baseTextureDataUrl);
+                    document.getElementById('texture-status').textContent = `Texture: loaded from save`;
+                    document.getElementById('remove-texture-button').classList.remove('hidden');
+                }
+                // texture config
+                if (saveObj.textureConfig) {
+                    textureConfig.scale = saveObj.textureConfig.scale || 1;
+                    textureConfig.rotation = saveObj.textureConfig.rotation || 0;
+                    textureConfig.position = saveObj.textureConfig.position || { x:0, y:0 };
+                    document.getElementById('texture-scale').value = textureConfig.scale;
+                    document.getElementById('texture-rotate').value = textureConfig.rotation;
+                    document.getElementById('texture-pos-x').value = textureConfig.position.x;
+                    document.getElementById('texture-pos-y').value = textureConfig.position.y;
+                    document.getElementById('texture-scale-value').textContent = `Repeat: ${textureConfig.scale.toFixed(1)}x`;
+                    document.getElementById('texture-rotate-value').textContent = `Rotate: ${textureConfig.rotation}°`;
+                    document.getElementById('texture-pos-x-value').textContent = `X: ${textureConfig.position.x.toFixed(2)}`;
+                    document.getElementById('texture-pos-y-value').textContent = `Y: ${textureConfig.position.y.toFixed(2)}`;
+                }
+                // overlay color
+                if (saveObj.overlayColor) document.getElementById('overlay-color').value = saveObj.overlayColor;
+                // material base colors
+                if (saveObj.materialBaseColors) {
+                    materialBaseColors = saveObj.materialBaseColors.slice();
+                }
+                // logo layers
+                if (Array.isArray(saveObj.logoLayers)) {
+                    logoLayers = [];
+                    logoConfigs = [];
+                    for (const lg of saveObj.logoLayers) {
+                        try {
+                            const img = await loadImageFile(lg.dataUrl);
+                            logoLayers.push({ image: img, name: lg.name, dataUrl: lg.dataUrl });
+                            logoConfigs.push(lg.config || { position:{x:0.5,y:0.5}, scale:0.2, rotation:0, overlayColor:'#ffffff' });
+                        } catch (e) { /* skip bad */ }
+                    }
+                    document.getElementById('logo-status').textContent = `${logoLayers.length} logo layer(s)`;
+                    renderLogoLayersList();
+                }
+
+                // apply to materials once model present
+                if (model) applyCustomization(true);
+
+                showMessage('Save file loaded.', 'success');
+            } catch (err) {
+                console.error(err);
+                showMessage('Failed to load save file.', 'error');
+            }
+        }
+
+        // --- Three.js Setup ---
+        function init() {
+            const container = document.getElementById('container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1f2937);
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 3;
+            renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambient);
+            const directional = new THREE.DirectionalLight(0xffffff, 1);
+            directional.position.set(5, 5, 5).normalize();
+            scene.add(directional);
+            window.addEventListener('resize', onWindowResize);
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('container');
+            if (!camera || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.onload = () => {
+            init();
+            initFallbackCanvas();
+            animate();
+            showMessage("Ready. Upload a GLB model to begin.", 'info');
+        };
+    </script>
+</body>
+</html>

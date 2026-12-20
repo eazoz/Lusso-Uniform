@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lusso Uniform Advanced Sketching App</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .brush-size-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #317bff;
+            cursor: pointer;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+        }
+        .brush-size-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #317bff;
+            cursor: pointer;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+        }
+        .color-picker-input::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        .color-picker-input::-webkit-color-swatch {
+            border: none;
+        }
+        .color-picker-input {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border: none;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen font-sans bg-gray-100 antialiased overflow-hidden">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between p-4 bg-gradient-to-r from-[#317bff] to-blue-800 text-white shadow-md z-10">
+        <h1 class="text-xl font-bold rounded-lg p-2">Lusso Uniform Advance Sketching App</h1>
+        <div class="flex items-center space-x-4">
+            <!-- Download Button -->
+            <div class="relative group">
+                <button id="download-btn" class="flex items-center justify-center p-2 rounded-full hover:bg-white hover:text-blue-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                </button>
+                <span class="absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Download Artwork</span>
+            </div>
+            <!-- New Layer Button -->
+            <div class="relative group">
+                <button id="new-layer-btn" class="flex items-center justify-center p-2 rounded-full hover:bg-white hover:text-blue-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                    </svg>
+                </button>
+                <span class="absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">New Layer</span>
+            </div>
+            <!-- Grid Button -->
+            <div class="relative group">
+                <button id="grid-btn" class="flex items-center justify-center p-2 rounded-full hover:bg-white hover:text-blue-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                    </svg>
+                </button>
+                <span class="absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity">Toggle Grid</span>
+            </div>
+            <!-- Upload Button -->
+            <div class="relative group">
+                <label for="ref-upload" class="flex items-center justify-center p-2 rounded-full cursor-pointer hover:bg-white hover:text-blue-600 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0l-4 4m4-4v12" />
+                    </svg>
+                </label>
+                <input type="file" id="ref-upload" class="hidden" />
+                <span class="absolute top-full mt-2 left-1/2 -translate-x-1/2 px-2 py-1 bg-gray-800 text-white text-xs rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Upload Ref. Pic</span>
+            </div>
+            <!-- WhatsApp Button -->
+            <a href="https://wa.me/19292167050" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-2 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-full transition-colors">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12.0001 22.0001C6.47717 22.0001 2.00012 17.523 2.00012 12.0001C2.00012 6.47717 6.47717 2.00012 12.0001 2.00012C17.523 2.00012 22.0001 6.47717 22.0001 12.0001C22.0001 17.523 17.523 22.0001 12.0001 22.0001ZM16.3537 15.0001C16.2081 15.2285 15.8239 15.3539 15.6881 15.3951C15.5524 15.4363 15.4168 15.4775 15.0116 15.3539C14.6064 15.2303 12.8252 14.3435 12.5029 14.1549C12.1806 13.9663 11.9099 13.9251 11.6492 13.9251C11.3886 13.9251 11.253 14.0075 11.1174 14.1961C10.9818 14.3847 10.6595 14.7963 10.3372 15.1159C10.0149 15.4355 9.77977 15.4767 9.55291 15.3539C9.32605 15.2303 8.65083 14.9961 7.82029 14.2323C6.98975 13.4685 6.4384 12.4485 6.27622 12.1289C6.11404 11.8093 6.15462 11.6739 6.27622 11.5492C6.39782 11.4245 6.53342 11.2359 6.66902 11.0827C6.80461 10.9295 6.90605 10.8471 7.03164 10.6939C7.15724 10.5407 7.20796 10.4285 7.30939 10.2399C7.41083 10.0513 6.90605 9.17646 6.66902 8.59962C6.43198 8.02278 6.20512 8.07955 5.96808 8.07955C5.73105 8.07955 5.46034 8.00012 5.17849 8.00012C4.89665 8.00012 4.49141 8.09459 4.19477 8.41416C3.89813 8.73373 3.09062 9.47547 3.09062 10.9658C3.09062 12.4562 4.09072 13.9048 4.2529 14.0934C4.41508 14.282 6.20512 17.0674 8.94191 18.2328C11.6787 19.3983 12.1834 19.2635 12.5057 19.2223C12.8281 19.1811 15.3402 17.5113 15.8239 17.1523C16.3076 16.7933 16.5005 16.5677 16.5005 16.4C16.5005 16.2323 16.4904 15.6796 16.3537 15.0001Z" fill="white" />
+                </svg>
+                <span>Send to us</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex flex-1 overflow-hidden">
+        <!-- Left Panel - Tools & Undo/Redo -->
+        <div class="flex flex-col w-16 bg-white shadow-xl p-2 rounded-r-2xl z-10 transition-transform">
+            <div class="flex flex-col space-y-2 flex-1">
+                <!-- Tool Buttons -->
+                <button id="bezier-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="bezier">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v10M2 14l9-5-9-5-9 5 9 5z" />
+                    </svg>
+                </button>
+                <button id="spline-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="spline">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14h4M12 10v4" />
+                    </svg>
+                </button>
+                <button id="brush-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200 bg-blue-600 text-white shadow-lg" data-tool="brush">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2v20m9-9H3" />
+                    </svg>
+                </button>
+                <button id="eraser-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="eraser">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-7 7-7-7" />
+                    </svg>
+                </button>
+                <button id="rectangle-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="rectangle">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 18h16M4 6v12a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2z" />
+                    </svg>
+                </button>
+                <button id="circle-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="circle">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </button>
+                <button id="text-tool" class="tool-btn flex items-center justify-center p-3 rounded-xl transition-all text-gray-600 hover:bg-gray-200" data-tool="text">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                    </svg>
+                </button>
+            </div>
+            <!-- Undo/Redo Buttons -->
+            <div class="flex flex-col space-y-2 mt-auto pt-4 border-t border-gray-200">
+                <button id="undo-btn" class="flex items-center justify-center p-3 rounded-xl text-gray-600 hover:bg-gray-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                </button>
+                <button id="redo-btn" class="flex items-center justify-center p-3 rounded-xl text-gray-600 hover:bg-gray-200 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div id="canvas-container" class="flex-1 relative overflow-hidden bg-gray-200">
+            <canvas id="main-canvas" class="w-full h-full cursor-crosshair touch-none"></canvas>
+            <!-- Panning icon shown only when panning -->
+            <div id="pan-icon" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 p-3 bg-white rounded-full shadow-lg z-20 hidden">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4l4-4m0 0l-4-4" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- Right Panel - Tool Settings & Layers -->
+        <div class="flex flex-col w-64 bg-white shadow-xl p-4 rounded-l-2xl z-10 transition-transform">
+            <div class="flex flex-col space-y-4 mb-4">
+                <h2 class="text-lg font-semibold text-gray-700">Tool Settings</h2>
+                <!-- Brush Types Dropdown -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">Brush Type</label>
+                    <select id="brush-type" class="w-full p-2 rounded-lg border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                        <option value="Round">Round</option>
+                        <option value="Square">Square</option>
+                        <option value="Dots">Dots</option>
+                        <option value="Oil">Oil</option>
+                        <option value="Watercolor">Watercolor</option>
+                        <option value="Ink">Ink</option>
+                        <!-- Add other brush types here as needed -->
+                    </select>
+                </div>
+                <!-- Sketch Size -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">Sketch Size</label>
+                    <input type="range" id="brush-size" min="1" max="50" value="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer brush-size-slider" />
+                    <div id="brush-size-value" class="text-right text-xs text-gray-500">5 px</div>
+                </div>
+                <!-- Color Picker with Gradients -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">Color</label>
+                    <input type="color" id="color-picker" value="#000000" class="w-full h-10 cursor-pointer rounded-lg overflow-hidden color-picker-input" />
+                    <div class="flex space-x-2 mt-2 text-xs">
+                        <button class="px-3 py-1 rounded-full bg-blue-100 text-blue-800">Linear</button>
+                        <button class="px-3 py-1 rounded-full bg-gray-100 text-gray-800">Circular</button>
+                    </div>
+                </div>
+                <!-- Opacity Slider -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-500 mb-1">Opacity</label>
+                    <input type="range" id="opacity-slider" min="0" max="1" step="0.01" value="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" />
+                    <div id="opacity-value" class="text-right text-xs text-gray-500">100%</div>
+                </div>
+            </div>
+
+            <!-- Layers Section -->
+            <div class="flex flex-col space-y-2 flex-1 overflow-y-auto">
+                <h2 class="text-lg font-semibold text-gray-700">Layers</h2>
+                <div id="layers-list" class="flex flex-col space-y-2">
+                    <!-- Layer items will be inserted here by JavaScript -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Download Modal -->
+    <div id="download-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden">
+        <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full mx-4">
+            <h3 class="text-xl font-bold mb-4 text-center text-gray-800">Download Artwork</h3>
+            <p class="text-sm text-gray-600 mb-6 text-center">Select the format you would like to save your artwork as.</p>
+            <div class="flex flex-col space-y-4">
+                <button id="download-png" class="w-full py-3 px-6 text-center rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-md">
+                    Save as PNG
+                </button>
+                <button id="download-jpg" class="w-full py-3 px-6 text-center rounded-xl font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition-colors shadow-md">
+                    Save as JPG
+                </button>
+                <button id="download-svg" class="w-full py-3 px-6 text-center rounded-xl font-semibold text-gray-800 bg-gray-200 hover:bg-gray-300 transition-colors shadow-md">
+                    Save as SVG (Not implemented)
+                </button>
+            </div>
+            <button id="close-modal-btn" class="mt-6 w-full py-2 px-4 text-center rounded-xl font-semibold text-gray-600 bg-transparent hover:bg-gray-100 transition-colors">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const canvas = document.getElementById('main-canvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('canvas-container');
+            const toolBtns = document.querySelectorAll('.tool-btn');
+            const brushSizeSlider = document.getElementById('brush-size');
+            const brushSizeValue = document.getElementById('brush-size-value');
+            const colorPicker = document.getElementById('color-picker');
+            const opacitySlider = document.getElementById('opacity-slider');
+            const opacityValue = document.getElementById('opacity-value');
+            const layersList = document.getElementById('layers-list');
+            const undoBtn = document.getElementById('undo-btn');
+            const redoBtn = document.getElementById('redo-btn');
+            const newLayerBtn = document.getElementById('new-layer-btn');
+            const gridBtn = document.getElementById('grid-btn');
+            const panIcon = document.getElementById('pan-icon');
+            const downloadBtn = document.getElementById('download-btn');
+            const downloadModal = document.getElementById('download-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const downloadPNG = document.getElementById('download-png');
+            const downloadJPG = document.getElementById('download-jpg');
+
+            // --- State Variables ---
+            let activeTool = 'brush';
+            let brushSize = 5;
+            let color = '#000000';
+            let opacity = 1;
+            let layers = [{ name: 'Layer 1', data: [], isVisible: true }];
+            let activeLayerIndex = 0;
+            let history = [JSON.stringify(layers)]; // Store history as JSON strings
+            let historyIndex = 0;
+            let isDrawing = false;
+            let isPanning = false;
+            let offset = { x: 0, y: 0 };
+            let panOffsetRef = { x: 0, y: 0 };
+            let zoomLevel = 1;
+            let selectedBezier = null;
+            let isGridVisible = false;
+
+            // --- Drawing Helper Functions ---
+            const drawGrid = () => {
+                if (!isGridVisible) return;
+                const gridSize = 20;
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.lineWidth = 1 / zoomLevel;
+                ctx.globalAlpha = 0.5;
+                for (let x = -offset.x % (gridSize * zoomLevel); x < canvas.width; x += gridSize * zoomLevel) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, canvas.height);
+                    ctx.stroke();
+                }
+                for (let y = -offset.y % (gridSize * zoomLevel); y < canvas.height; y += gridSize * zoomLevel) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+            };
+
+            const drawBrushPath = (points, color, size, opacity) => {
+                ctx.beginPath();
+                ctx.lineWidth = size;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = color;
+                ctx.globalAlpha = opacity;
+                if (points.length > 0) {
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let i = 1; i < points.length; i++) {
+                        ctx.lineTo(points[i].x, points[i].y);
+                    }
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+            };
+
+            // --- User-Provided Bezier Logic ---
+            const drawBezierPaths = (points, colorOrGradient, isClosed = false) => {
+                ctx.lineWidth = 2 / zoomLevel;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = typeof colorOrGradient === 'string' ? colorOrGradient : '#000000'; // Simplified for now
+                if (points.length > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let i = 0; i < points.length - 1; i++) {
+                        const p1 = points[i];
+                        const p2 = points[i + 1];
+                        const cp1x = p1.handle2X || p1.x;
+                        const cp1y = p1.handle2Y || p1.y;
+                        const cp2x = p2.handle1X || p2.x;
+                        const cp2y = p2.handle1Y || p2.y;
+                        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+                    }
+                    if (isClosed && points.length > 2) {
+                        const lastPoint = points[points.length - 1];
+                        const firstPoint = points[0];
+                        const cp1x = lastPoint.handle2X || lastPoint.x;
+                        const cp1y = lastPoint.handle2Y || lastPoint.y;
+                        const cp2x = firstPoint.handle1X || firstPoint.x;
+                        const cp2y = firstPoint.handle1Y || firstPoint.y;
+                        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, firstPoint.x, firstPoint.y);
+                    }
+                    ctx.stroke();
+                }
+            };
+
+            const drawBezierControls = (points, selectedPoint) => {
+                const ANCHOR_RADIUS = 5;
+                const HANDLE_RADIUS = 3;
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+                    ctx.strokeStyle = '#9ca3af';
+                    ctx.lineWidth = 1 / zoomLevel;
+                    ctx.beginPath();
+                    if (p.handle1X !== undefined) {
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.handle1X, p.handle1Y);
+                    }
+                    if (p.handle2X !== undefined) {
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.handle2X, p.handle2Y);
+                    }
+                    ctx.stroke();
+                    ctx.fillStyle = '#fde047';
+                    ctx.strokeStyle = '#d97706';
+                    ctx.lineWidth = 1.5 / zoomLevel;
+                    if (p.handle1X !== undefined) {
+                        ctx.beginPath();
+                        ctx.arc(p.handle1X, p.handle1Y, HANDLE_RADIUS / zoomLevel, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    if (p.handle2X !== undefined) {
+                        ctx.beginPath();
+                        ctx.arc(p.handle2X, p.handle2Y, HANDLE_RADIUS / zoomLevel, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    const isSelected = selectedPoint && selectedPoint.index === i && selectedPoint.type === 'anchor';
+                    ctx.fillStyle = isSelected ? '#ef4444' : '#6366f1';
+                    ctx.strokeStyle = isSelected ? '#b91c1c' : '#4f46e5';
+                    ctx.lineWidth = 2 / zoomLevel;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, ANCHOR_RADIUS / zoomLevel, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            };
+            
+            const dist = (x1, y1, x2, y2) => Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+
+            const getHitPoint = (mouseX, mouseY, points) => {
+                const ANCHOR_RADIUS = 5;
+                const HANDLE_RADIUS = 3;
+                const HIT_TOLERANCE = 5;
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+                    if (dist(mouseX, mouseY, p.x, p.y) < (ANCHOR_RADIUS + HIT_TOLERANCE) / zoomLevel) {
+                        return { point: p, type: 'anchor', index: i };
+                    }
+                    if (p.handle1X !== undefined && dist(mouseX, mouseY, p.handle1X, p.handle1Y) < (HANDLE_RADIUS + HIT_TOLERANCE) / zoomLevel) {
+                        return { point: p, type: 'handle1', index: i };
+                    }
+                    if (p.handle2X !== undefined && dist(mouseX, mouseY, p.handle2X, p.handle2Y) < (HANDLE_RADIUS + HIT_TOLERANCE) / zoomLevel) {
+                        return { point: p, type: 'handle2', index: i };
+                    }
+                }
+                return null;
+            };
+
+            // --- User-Provided Spline Logic ---
+            const drawSplinePaths = (points, colorOrGradient, isClosed = false) => {
+                ctx.lineWidth = 2 / zoomLevel;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = typeof colorOrGradient === 'string' ? colorOrGradient : '#000000'; // Simplified for now
+                if (points.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[0].x, points[0].y);
+                    for (let i = 0; i < points.length - 1; i++) {
+                        const p0 = (i === 0) ? points[0] : points[i - 1];
+                        const p1 = points[i];
+                        const p2 = points[i + 1];
+                        const p3 = (i === points.length - 2) ? points[i + 1] : points[i + 2];
+                        const cp1x = p1.x + (p2.x - p0.x) / 6;
+                        const cp1y = p1.y + (p2.y - p0.y) / 6;
+                        const cp2x = p2.x - (p3.x - p1.x) / 6;
+                        const cp2y = p2.y - (p3.y - p1.y) / 6;
+                        ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+                    }
+                    if (isClosed && points.length > 2) {
+                        ctx.closePath();
+                    }
+                    ctx.stroke();
+                }
+            };
+            
+            const drawSplineControls = (points) => {
+                points.forEach((p) => {
+                    ctx.fillStyle = '#22c55e';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 4 / zoomLevel, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            };
+
+            // Main drawing function to redraw everything
+            const redrawCanvas = () => {
+                canvas.width = container.offsetWidth;
+                canvas.height = container.offsetHeight;
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.save();
+                ctx.translate(offset.x, offset.y);
+                ctx.scale(zoomLevel, zoomLevel);
+
+                drawGrid();
+                
+                layers.forEach(layer => {
+                    if (layer.isVisible) {
+                        layer.data.forEach(item => {
+                            if (item.tool === 'brush') {
+                                drawBrushPath(item.points, item.color, item.size, item.opacity);
+                            }
+                            if (item.tool === 'bezier') {
+                                drawBezierPaths(item.points, item.color, false);
+                                // Draw controls only for the active bezier path
+                                if (activeTool === 'bezier' && layers[activeLayerIndex].data.length > 0 && item === layers[activeLayerIndex].data[layers[activeLayerIndex].data.length - 1]) {
+                                    drawBezierControls(item.points, selectedBezier);
+                                }
+                            }
+                            if (item.tool === 'spline') {
+                                drawSplinePaths(item.points, item.color, false);
+                                // Draw controls only for the active spline path
+                                if (activeTool === 'spline' && layers[activeLayerIndex].data.length > 0 && item === layers[activeLayerIndex].data[layers[activeLayerIndex].data.length - 1]) {
+                                    drawSplineControls(item.points);
+                                }
+                            }
+                        });
+                    }
+                });
+                ctx.restore();
+            };
+
+            // --- History Management ---
+            const saveToHistory = () => {
+                // Keep only the current history from the index forward
+                if (historyIndex < history.length - 1) {
+                    history = history.slice(0, historyIndex + 1);
+                }
+                history.push(JSON.stringify(layers));
+                historyIndex++;
+            };
+
+            const undo = () => {
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    layers = JSON.parse(history[historyIndex]);
+                    redrawCanvas();
+                    renderLayers();
+                }
+            };
+
+            const redo = () => {
+                if (historyIndex < history.length - 1) {
+                    historyIndex++;
+                    layers = JSON.parse(history[historyIndex]);
+                    redrawCanvas();
+                    renderLayers();
+                }
+            };
+
+            // --- Event Handlers ---
+            const handleMouseDown = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                const worldX = (mouseX - offset.x) / zoomLevel;
+                const worldY = (mouseY - offset.y) / zoomLevel;
+
+                if (e.button === 0) { // Left mouse button
+                    if (activeTool === 'brush') {
+                        isDrawing = true;
+                        layers[activeLayerIndex].data.push({ tool: 'brush', points: [{ x: worldX, y: worldY }], color: color, size: brushSize, opacity: opacity });
+                    } else if (activeTool === 'bezier' || activeTool === 'spline') {
+                        const activeLayer = layers[activeLayerIndex];
+                        const lastPath = activeLayer.data[activeLayer.data.length - 1];
+                        const hitPoint = getHitPoint(worldX, worldY, lastPath?.points || []);
+
+                        if (hitPoint) {
+                            selectedBezier = hitPoint;
+                            isDrawing = true;
+                        } else {
+                            const newPoint = { x: worldX, y: worldY, handle1X: worldX - 20, handle1Y: worldY, handle2X: worldX + 20, handle2Y: worldY };
+                            if (!lastPath || lastPath.tool !== activeTool) {
+                                layers[activeLayerIndex].data.push({ tool: activeTool, points: [newPoint], color: color });
+                            } else {
+                                lastPath.points.push(newPoint);
+                            }
+                        }
+                    } else if (activeTool === 'pan') {
+                        isPanning = true;
+                        panIcon.style.display = 'block';
+                        panOffsetRef.x = mouseX - offset.x;
+                        panOffsetRef.y = mouseY - offset.y;
+                    }
+                }
+                redrawCanvas();
+            };
+
+            const handleMouseMove = (e) => {
+                if (!isDrawing && !isPanning) return;
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                const worldX = (mouseX - offset.x) / zoomLevel;
+                const worldY = (mouseY - offset.y) / zoomLevel;
+
+                if (isDrawing) {
+                    if (activeTool === 'brush') {
+                        const activePath = layers[activeLayerIndex].data[layers[activeLayerIndex].data.length - 1];
+                        activePath.points.push({ x: worldX, y: worldY });
+                    } else if ((activeTool === 'bezier' || activeTool === 'spline') && selectedBezier) {
+                        const activePath = layers[activeLayerIndex].data[layers[activeLayerIndex].data.length - 1];
+                        const pointToEdit = activePath.points[selectedBezier.index];
+                        if (selectedBezier.type === 'anchor') {
+                            const dx = worldX - pointToEdit.x;
+                            const dy = worldY - pointToEdit.y;
+                            pointToEdit.x = worldX;
+                            pointToEdit.y = worldY;
+                            pointToEdit.handle1X += dx;
+                            pointToEdit.handle1Y += dy;
+                            pointToEdit.handle2X += dx;
+                            pointToEdit.handle2Y += dy;
+                        } else if (selectedBezier.type === 'handle1') {
+                            pointToEdit.handle1X = worldX;
+                            pointToEdit.handle1Y = worldY;
+                        } else if (selectedBezier.type === 'handle2') {
+                            pointToEdit.handle2X = worldX;
+                            pointToEdit.handle2Y = worldY;
+                        }
+                    }
+                } else if (isPanning) {
+                    offset.x = mouseX - panOffsetRef.x;
+                    offset.y = mouseY - panOffsetRef.y;
+                }
+                redrawCanvas();
+            };
+
+            const handleMouseUp = () => {
+                if (isDrawing) {
+                    isDrawing = false;
+                    selectedBezier = null;
+                    saveToHistory();
+                }
+                if (isPanning) {
+                    isPanning = false;
+                    panIcon.style.display = 'none';
+                }
+                redrawCanvas();
+            };
+            
+            // --- UI and Component Handlers ---
+            const setActiveTool = (tool) => {
+                activeTool = tool;
+                toolBtns.forEach(btn => {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'shadow-lg');
+                    btn.classList.add('text-gray-600', 'hover:bg-gray-200');
+                    if (btn.dataset.tool === tool) {
+                        btn.classList.add('bg-blue-600', 'text-white', 'shadow-lg');
+                        btn.classList.remove('text-gray-600', 'hover:bg-gray-200');
+                    }
+                });
+                // If we select a non-drawing tool, clear selected bezier
+                if (tool !== 'bezier' && tool !== 'spline') {
+                    selectedBezier = null;
+                }
+                if (tool === 'pan') {
+                    canvas.style.cursor = 'grab';
+                } else {
+                    canvas.style.cursor = 'crosshair';
+                }
+                redrawCanvas();
+            };
+
+            const renderLayers = () => {
+                layersList.innerHTML = '';
+                layers.forEach((layer, index) => {
+                    const div = document.createElement('div');
+                    div.className = `flex items-center justify-between p-2 rounded-lg cursor-pointer transition-all ${index === activeLayerIndex ? 'bg-blue-100 border-blue-500 border-2 shadow-inner' : 'bg-gray-100 hover:bg-gray-200'}`;
+                    div.dataset.index = index;
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.value = layer.name;
+                    input.className = "bg-transparent border-none outline-none text-sm font-medium truncate";
+                    input.addEventListener('change', (e) => {
+                        layers[index].name = e.target.value;
+                        saveToHistory();
+                    });
+
+                    const visibilityBtn = document.createElement('button');
+                    visibilityBtn.className = "text-gray-400 hover:text-blue-500 transition-colors";
+                    visibilityBtn.innerHTML = layer.isVisible ? `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                        </svg>` : `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M3.707 2.293a1 1 0 00-1.414 1.414l14 14a1 1 0 001.414-1.414l-1.473-1.473A10.582 10.582 0 0020 10c-1.882-3.79-5.025-6.69-8.483-7.925l-1.414 1.414zm-1.414 7.07l7.778-7.778 1.414 1.414L3.707 10.414z" clip-rule="evenodd" />
+                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                        </svg>`;
+                    visibilityBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        layers[index].isVisible = !layers[index].isVisible;
+                        redrawCanvas();
+                        renderLayers();
+                    });
+
+                    div.append(input, visibilityBtn);
+                    div.addEventListener('click', () => {
+                        activeLayerIndex = index;
+                        renderLayers();
+                        redrawCanvas();
+                    });
+                    layersList.append(div);
+                });
+            };
+
+            const addLayer = () => {
+                layers.push({ name: `Layer ${layers.length + 1}`, data: [], isVisible: true });
+                activeLayerIndex = layers.length - 1;
+                saveToHistory();
+                renderLayers();
+                redrawCanvas();
+            };
+
+            const downloadArtwork = (format) => {
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL(`image/${format}`);
+                a.download = `lusso-artwork.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            };
+
+            // --- Event Listeners Initialization ---
+            window.addEventListener('resize', redrawCanvas);
+            canvas.addEventListener('mousedown', handleMouseDown);
+            canvas.addEventListener('mousemove', handleMouseMove);
+            canvas.addEventListener('mouseup', handleMouseUp);
+            canvas.addEventListener('mouseleave', handleMouseUp);
+            
+            toolBtns.forEach(btn => btn.addEventListener('click', () => setActiveTool(btn.dataset.tool)));
+            
+            brushSizeSlider.addEventListener('input', (e) => {
+                brushSize = parseInt(e.target.value);
+                brushSizeValue.textContent = `${brushSize} px`;
+            });
+            colorPicker.addEventListener('input', (e) => color = e.target.value);
+            opacitySlider.addEventListener('input', (e) => {
+                opacity = parseFloat(e.target.value);
+                opacityValue.textContent = `${(opacity * 100).toFixed(0)}%`;
+            });
+
+            undoBtn.addEventListener('click', undo);
+            redoBtn.addEventListener('click', redo);
+            newLayerBtn.addEventListener('click', addLayer);
+            gridBtn.addEventListener('click', () => {
+                isGridVisible = !isGridVisible;
+                redrawCanvas();
+            });
+
+            downloadBtn.addEventListener('click', () => downloadModal.classList.remove('hidden'));
+            closeModalBtn.addEventListener('click', () => downloadModal.classList.add('hidden'));
+            downloadPNG.addEventListener('click', () => { downloadArtwork('png'); downloadModal.classList.add('hidden'); });
+            downloadJPG.addEventListener('click', () => { downloadArtwork('jpeg'); downloadModal.classList.add('hidden'); });
+
+            // Initial setup
+            redrawCanvas();
+            renderLayers();
+            setActiveTool('brush'); // Set default tool
+        });
+    </script>
+
+</body>
+</html>

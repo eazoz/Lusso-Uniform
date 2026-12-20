@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fabric Fortune: Uniform Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #f0f4f8, #d9e2ec);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #2d3748;
+            overflow: auto; /* Allow scrolling for smaller screens */
+        }
+
+        #game-container {
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 30px;
+            width: 90%;
+            max-width: 900px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin: 20px 0;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #2c5282;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background-color: #e2e8f0;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #4a5568;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c5282;
+        }
+
+        .action-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .action-group {
+            background-color: #f7fafc;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .action-group h3 {
+            color: #2c5282;
+            font-size: 1.4em;
+            margin-bottom: 10px;
+        }
+
+        .action-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .action-controls input[type="number"],
+        .action-controls select {
+            padding: 12px 15px;
+            border: 2px solid #cbd5e0;
+            border-radius: 10px;
+            font-size: 1em;
+            width: 80px;
+            text-align: center;
+            color: #2d3748;
+            background-color: #ffffff;
+            transition: border-color 0.2s ease;
+        }
+
+        .action-controls input[type="number"]:focus,
+        .action-controls select:focus {
+            outline: none;
+            border-color: #3182ce;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+        }
+
+        .action-controls select {
+            width: 150px; /* Adjust width for select dropdowns */
+            text-align: left;
+        }
+
+        .game-button {
+            background-color: #3182ce;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 5px 15px rgba(49, 130, 206, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .game-button:hover {
+            background-color: #2c5282;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(49, 130, 206, 0.4);
+        }
+
+        .game-button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(49, 130, 206, 0.3);
+        }
+
+        .game-button.disabled {
+            background-color: #a0aec0;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .message-log {
+            background-color: #e0f2f7;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: left;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #a0d9e6;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-log p {
+            margin: 5px 0;
+            font-size: 0.9em;
+            line-height: 1.4;
+            color: #2c5282;
+        }
+
+        .message-log p.error {
+            color: #e53e3e;
+            font-weight: bold;
+        }
+
+        .message-log p.success {
+            color: #38a169;
+            font-weight: bold;
+        }
+        .message-log p.info {
+            color: #3182ce;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        .modal-content h2 {
+            color: #2c5282;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .modal-content p {
+            font-size: 1.1em;
+            color: #4a5568;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input[type="text"] {
+            padding: 12px 15px;
+            border: 2px solid #cbd5e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            width: calc(100% - 30px); /* Account for padding */
+            text-align: center;
+            color: #2d3748;
+            background-color: #ffffff;
+            transition: border-color 0.2s ease;
+            margin-bottom: 20px;
+        }
+
+        .modal-content input[type="text"]:focus {
+            outline: none;
+            border-color: #3182ce;
+            box-shadow: 0 0 0 3px rgba(49, 130, 206, 0.2);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .modal-actions .game-button {
+            flex-grow: 1;
+        }
+
+        .lang-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .lang-buttons button {
+            background-color: #4CAF50; /* Green */
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background-color 0.2s ease;
+        }
+
+        .lang-buttons button:hover {
+            background-color: #45a049;
+        }
+
+        .lang-buttons button.active {
+            background-color: #2c5282;
+        }
+
+        .quotation-requests-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .quotation-request {
+            background-color: #fff3e0; /* Light orange for requests */
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            text-align: left;
+        }
+
+        .quotation-request h3 {
+            color: #d97706; /* Darker orange */
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+
+        .quotation-request p {
+            margin-bottom: 15px;
+            color: #5a4b3d;
+        }
+
+        .quotation-request .action-controls {
+            justify-content: flex-start;
+        }
+
+        .quotation-request .game-button {
+            padding: 8px 15px;
+            font-size: 0.9em;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2em;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr; /* Stack stats vertically on small screens */
+            }
+            .action-controls {
+                flex-direction: column;
+            }
+            .action-controls input[type="number"],
+            .action-controls select {
+                width: 100%;
+                max-width: 200px; /* Limit width even when stacked */
+            }
+            .game-button {
+                width: 100%;
+                padding: 10px 20px;
+                font-size: 1em;
+            }
+            .modal-content {
+                padding: 30px;
+            }
+            .modal-content h2 {
+                font-size: 1.8em;
+            }
+            .modal-content p {
+                font-size: 1em;
+            }
+            .modal-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <h1 id="game-title">Fabric Fortune: Uniform Edition</h1>
+        <p id="player-name-display" style="font-weight: bold; color: #4a5568; margin-bottom: 15px;"></p>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label" id="money-label">Money</div>
+                <div class="stat-value" id="money-display">$1000</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" id="time-label">Time Left</div>
+                <div class="stat-value" id="time-display">10:00</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" id="fabric-label">Fabric (units)</div>
+                <div class="stat-value" id="fabric-display"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" id="uniforms-label">Uniforms (units)</div>
+                <div class="stat-value" id="uniforms-display"></div>
+            </div>
+        </div>
+
+        <div class="action-section">
+            <div class="action-group">
+                <h3 id="buy-fabric-title">Buy Fabric</h3>
+                <div class="action-controls">
+                    <select id="buy-fabric-type"></select>
+                    <input type="number" id="buy-fabric-amount" value="10" min="1">
+                    <button class="game-button" id="buy-fabric-button"></button>
+                </div>
+            </div>
+
+            <div class="action-group">
+                <h3 id="produce-uniforms-title">Produce Uniforms</h3>
+                <div class="action-controls">
+                    <select id="produce-uniforms-type"></select>
+                    <input type="number" id="produce-uniforms-amount" value="5" min="1">
+                    <button class="game-button" id="produce-uniforms-button"></button>
+                </div>
+            </div>
+
+            <div class="action-group">
+                <h3 id="sell-uniforms-title">Sell Uniforms (E-commerce)</h3>
+                <div class="action-controls">
+                    <button class="game-button" id="activate-ecommerce-button"></button>
+                    <span id="ecommerce-status"></span>
+                </div>
+            </div>
+
+            <div class="action-group">
+                <h3 id="investments-title">Investments</h3>
+                <div class="action-controls">
+                    <button class="game-button" id="hire-designer-button"></button>
+                    <button class="game-button" id="invest-marketing-button"></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="quotation-requests-container" class="quotation-requests-container">
+            <!-- Quotation requests will be dynamically added here -->
+        </div>
+
+        <div class="message-log" id="message-log">
+            <!-- Messages will be logged here -->
+        </div>
+
+        <!-- Welcome Modal -->
+        <div id="welcome-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h2 id="welcome-title">Welcome!</h2>
+                <p id="welcome-message">Please enter your name to start Fabric Fortune: Uniform Edition.</p>
+                <input type="text" id="player-name-input" placeholder="Your Name">
+                <div class="lang-buttons">
+                    <button id="lang-en-button">English</button>
+                    <button id="lang-tr-button">Türkçe</button>
+                </div>
+                <button class="game-button" id="start-game-button">Start Game</button>
+            </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div id="game-over-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-content">
+                <h2 id="game-over-title"></h2>
+                <p id="game-over-message"></p>
+                <p id="final-score"></p>
+                <button class="game-button" id="restart-button"></button>
+            </div>
+        </div>
+
+        <!-- Generic Alert Modal -->
+        <div id="alert-modal" class="modal-overlay" style="display: none;">
+            <div class="modal-content">
+                <h2 id="alert-title"></h2>
+                <p id="alert-message"></p>
+                <div class="modal-actions">
+                    <button class="game-button" id="alert-confirm-button"></button>
+                    <button class="game-button" id="alert-cancel-button" style="display: none;"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game State Variables ---
+        let game = {
+            playerName: '',
+            money: 1000,
+            fabrics: {
+                cotton: 50,
+                cottonPoly: 0,
+                polyester: 0,
+                viscosePoly: 0
+            },
+            uniforms: {
+                tshirt: 0,
+                jacket: 0,
+                trouser: 0,
+                poloTshirt: 0,
+                shirt: 0,
+                dress: 0,
+                chefJacket: 0,
+                chefPant: 0
+            },
+            timeLeft: 600, // 10 minutes in seconds
+            ecomActive: false,
+            designerHired: false,
+            marketingInvested: false,
+            currentLanguage: 'EN',
+            gameInterval: null,
+            quotationRequests: []
+        };
+
+        // --- Game Constants ---
+        const GAME_DURATION_SECONDS = 600; // 10 minutes
+        const ACTION_COST_SECONDS = 60; // 1 minute per action
+        const ECOM_PASSIVE_INCOME_PER_SECOND = 0.1; // $0.1 per second if e-commerce active
+        const DESIGNER_COST = 500;
+        const MARKETING_COST = 300;
+        const WIN_CONDITION_MONEY = 5000;
+        const LOSE_CONDITION_MONEY = 0;
+        const QUOTATION_CHANCE_BASE = 0.02; // 2% chance per second
+        const QUOTATION_CHANCE_MARKETING_BONUS = 0.01; // +1% with marketing
+        const QUOTATION_SUCCESS_BASE = 0.6; // 60% success rate
+        const QUOTATION_SUCCESS_DESIGNER_BONUS = 0.2; // +20% with designer
+
+        const FABRIC_PRICES = {
+            cotton: 5,
+            cottonPoly: 7,
+            polyester: 6,
+            viscosePoly: 8
+        };
+
+        const UNIFORM_SPECS = {
+            tshirt: {
+                id: 'tshirt',
+                name: 'T-Shirt',
+                fabricNeeded: { cotton: 1 },
+                price: 15,
+                category: 'Hotel'
+            },
+            jacket: {
+                id: 'jacket',
+                name: 'Jacket',
+                fabricNeeded: { polyester: 2, cottonPoly: 1 },
+                price: 50,
+                category: 'Restaurant'
+            },
+            trouser: {
+                id: 'trouser',
+                name: 'Trouser',
+                fabricNeeded: { cottonPoly: 1 },
+                price: 30,
+                category: 'Hotel'
+            },
+            poloTshirt: {
+                id: 'poloTshirt',
+                name: 'Polo T-Shirt',
+                fabricNeeded: { cotton: 1, polyester: 0.5 },
+                price: 20,
+                category: 'Hotel'
+            },
+            shirt: {
+                id: 'shirt',
+                name: 'Shirt',
+                fabricNeeded: { cotton: 1.5, viscosePoly: 0.5 },
+                price: 35,
+                category: 'Restaurant'
+            },
+            dress: {
+                id: 'dress',
+                name: 'Dress',
+                fabricNeeded: { viscosePoly: 2 },
+                price: 60,
+                category: 'Hotel'
+            },
+            chefJacket: {
+                id: 'chefJacket',
+                name: 'Chef Jacket',
+                fabricNeeded: { cotton: 2, cottonPoly: 1 },
+                price: 70,
+                category: 'Restaurant'
+            },
+            chefPant: {
+                id: 'chefPant',
+                name: 'Chef Pant',
+                fabricNeeded: { cottonPoly: 1.5 },
+                price: 40,
+                category: 'Restaurant'
+            }
+        };
+
+        const BUYER_NAMES = [
+            "John Doe", "Jane Smith", "Michael Johnson", "Emily Davis", "David Brown",
+            "Sarah Wilson", "Chris Miller", "Jessica Garcia", "Daniel Rodriguez", "Laura Martinez"
+        ];
+
+        const HOTEL_NAMES = [
+            "Grand Hyatt", "Hilton Garden Inn", "Marriott Marquis", "The Ritz-Carlton", "Four Seasons Hotel",
+            "InterContinental", "Sheraton Grand", "Radisson Blu", "Novotel Suites", "Best Western Plus"
+        ];
+
+        const RESTAURANT_NAMES = [
+            "The Golden Spoon", "Mama Mia's Pizzeria", "Spice Route Bistro", "The Hungry Bear Diner", "Ocean's Bounty Seafood",
+            "Green Leaf Cafe", "El Fuego Mexican Grill", "The Pasta Palace", "Burger Haven", "Sushi Zen Garden"
+        ];
+
+        // --- Translations ---
+        const translations = {
+            EN: {
+                gameTitle: "Fabric Fortune: Uniform Edition",
+                welcomeTitle: "Welcome!",
+                welcomeMessage: "Please enter your name to start Fabric Fortune: Uniform Edition.",
+                playerNamePlaceholder: "Your Name",
+                startGame: "Start Game",
+                moneyLabel: "Money",
+                timeLeftLabel: "Time Left",
+                fabricLabel: "Fabric (units)",
+                uniformsLabel: "Uniforms (units)",
+                buyFabricTitle: "Buy Fabric",
+                produceUniformsTitle: "Produce Uniforms",
+                sellUniformsTitle: "Sell Uniforms (E-commerce)",
+                activateEcom: "Activate E-commerce ($2000)",
+                ecomStatusActive: "E-commerce Active",
+                ecomStatusInactive: "E-commerce Inactive",
+                investmentsTitle: "Investments",
+                hireDesigner: "Hire Designer ($500)",
+                investMarketing: "Invest Marketing ($300)",
+                buyButton: "Buy",
+                produceButton: "Produce",
+                acceptQuotation: "Accept Quotation",
+                declineQuotation: "Decline",
+                quotationRequest: "Quotation Request",
+                quotationDetails: "A request from {buyerName} ({establishmentName}, {category}). They need {quantity} units of {uniformName}. Selling price: ${totalPrice}. Success chance: {successChance}%",
+                notEnoughMoney: "Not enough money to buy {amount} units of {fabricName}. You need ${cost}.",
+                boughtFabric: "Bought {amount} units of {fabricName} for ${cost}.",
+                notEnoughFabric: "Not enough {fabricName} to produce {amount} {uniformName}. You need {needed} {fabricName}.",
+                producedUniforms: "Produced {amount} {uniformName}. Used {fabricDetails}.",
+                ecomActivated: "E-commerce activated! Enjoy passive income.",
+                ecomAlreadyActive: "E-commerce is already active.",
+                designerHired: "Designer hired! Your quotation success chance increased.",
+                designerAlreadyHired: "You have already hired a designer.",
+                marketingInvested: "Marketing invested! More qualified clients will appear.",
+                marketingAlreadyInvested: "You have already invested in marketing.",
+                quotationAccepted: "Accepted quotation for {quantity} {uniformName} from {buyerName}. Decision will be made soon!",
+                quotationDeclined: "Declined quotation for {uniformName} from {buyerName}.",
+                quotationSuccess: "Quotation for {quantity} {uniformName} from {buyerName} was successful! Earned ${revenue}.",
+                quotationFailed: "Quotation for {quantity} {uniformName} from {buyerName} failed. Lost {quantity} uniforms.",
+                gameOverTitleWin: "Congratulations!",
+                gameOverMessageWin: "You reached ${winMoney} and won the game!",
+                gameOverTitleLoseMoney: "Game Over!",
+                gameOverMessageLoseMoney: "You ran out of money. Better luck next time!",
+                gameOverTitleTime: "Time's Up!",
+                gameOverMessageTime: "You ran out of time. Your final money was ${finalMoney}.",
+                finalScore: "Final Score: ${finalMoney}",
+                playAgain: "Play Again",
+                alertTitle: "Alert",
+                alertConfirm: "OK",
+                alertCancel: "Cancel",
+                confirmDelete: "Are you sure you want to delete this item?",
+                invalidAmount: "Please enter a valid amount.",
+                playerNameDisplay: "Player: {playerName}",
+                fabricUnit: "unit",
+                uniformUnit: "unit",
+                fabricCotton: "Cotton",
+                fabricCottonPoly: "Cotton Poly",
+                fabricPolyester: "Polyester",
+                fabricViscosePoly: "Viscose Poly",
+                uniformTshirt: "T-Shirt",
+                uniformJacket: "Jacket",
+                uniformTrouser: "Trouser",
+                uniformPoloTshirt: "Polo T-Shirt",
+                uniformShirt: "Shirt",
+                uniformDress: "Dress",
+                uniformChefJacket: "Chef Jacket",
+                uniformChefPant: "Chef Pant",
+                categoryHotel: "Hotel",
+                categoryRestaurant: "Restaurant"
+            },
+            TR: {
+                gameTitle: "Kumaş Serveti: Üniforma Sürümü",
+                welcomeTitle: "Hoş Geldiniz!",
+                welcomeMessage: "Kumaş Serveti: Üniforma Sürümü'ne başlamak için adınızı girin.",
+                playerNamePlaceholder: "Adınız",
+                startGame: "Oyunu Başlat",
+                moneyLabel: "Para",
+                timeLeftLabel: "Kalan Süre",
+                fabricLabel: "Kumaş (birim)",
+                uniformsLabel: "Üniformalar (birim)",
+                buyFabricTitle: "Kumaş Satın Al",
+                produceUniformsTitle: "Üniforma Üret",
+                sellUniformsTitle: "Üniforma Sat (E-ticaret)",
+                activateEcom: "E-ticareti Etkinleştir (2000$)",
+                ecomStatusActive: "E-ticaret Aktif",
+                ecomStatusInactive: "E-ticaret Pasif",
+                investmentsTitle: "Yatırımlar",
+                hireDesigner: "Tasarımcı İşe Al (500$)",
+                investMarketing: "Pazarlamaya Yatırım Yap (300$)",
+                buyButton: "Satın Al",
+                produceButton: "Üret",
+                acceptQuotation: "Teklifi Kabul Et",
+                declineQuotation: "Reddet",
+                quotationRequest: "Teklif Talebi",
+                quotationDetails: "{buyerName} ({establishmentName}, {category})'dan bir istek. {quantity} adet {uniformName} istiyorlar. Satış fiyatı: ${totalPrice}. Başarı şansı: %{successChance}",
+                notEnoughMoney: "{amount} birim {fabricName} satın almak için yeterli paranız yok. ${cost} gerekiyor.",
+                boughtFabric: "{amount} birim {fabricName} ${cost} karşılığında satın alındı.",
+                notEnoughFabric: "{amount} adet {uniformName} üretmek için yeterli {fabricName} yok. {needed} {fabricName} gerekiyor.",
+                producedUniforms: "Üretildi {amount} {uniformName}. {fabricDetails} kullanıldı.",
+                ecomActivated: "E-ticaret etkinleştirildi! Pasif gelir elde edeceksiniz.",
+                ecomAlreadyActive: "E-ticaret zaten aktif.",
+                designerHired: "Tasarımcı işe alındı! Teklif başarı şansınız arttı.",
+                designerAlreadyHired: "Zaten bir tasarımcı işe aldınız.",
+                marketingInvested: "Pazarlamaya yatırım yapıldı! Daha nitelikli müşteriler görünecek.",
+                marketingAlreadyInvested: "Zaten pazarlamaya yatırım yaptınız.",
+                quotationAccepted: "{buyerName}'dan gelen {quantity} adet {uniformName} teklifi kabul edildi. Karar yakında verilecek!",
+                quotationDeclined: "{buyerName}'dan gelen {uniformName} teklifi reddedildi.",
+                quotationSuccess: "{buyerName}'dan gelen {quantity} adet {uniformName} teklifi başarılı oldu! ${revenue} kazanıldı.",
+                quotationFailed: "{buyerName}'dan gelen {quantity} adet {uniformName} teklifi başarısız oldu. {quantity} üniforma kaybedildi.",
+                gameOverTitleWin: "Tebrikler!",
+                gameOverMessageWin: "${winMoney} ulaştınız ve oyunu kazandınız!",
+                gameOverTitleLoseMoney: "Oyun Bitti!",
+                gameOverMessageLoseMoney: "Paranız bitti. Bir dahaki sefere daha iyi şanslar!",
+                gameOverTitleTime: "Süre Doldu!",
+                gameOverMessageTime: "Süreniz doldu. Son paranız ${finalMoney} idi.",
+                finalScore: "Son Skor: ${finalMoney}",
+                playAgain: "Tekrar Oyna",
+                alertTitle: "Uyarı",
+                alertConfirm: "Tamam",
+                alertCancel: "İptal",
+                confirmDelete: "Bu öğeyi silmek istediğinizden emin misiniz?",
+                invalidAmount: "Lütfen geçerli bir miktar girin.",
+                playerNameDisplay: "Oyuncu: {playerName}",
+                fabricUnit: "birim",
+                uniformUnit: "birim",
+                fabricCotton: "Pamuk",
+                fabricCottonPoly: "Pamuk Polyester",
+                fabricPolyester: "Polyester",
+                fabricViscosePoly: "Viskon Polyester",
+                uniformTshirt: "T-Shirt",
+                uniformJacket: "Ceket",
+                uniformTrouser: "Pantolon",
+                uniformPoloTshirt: "Polo T-Shirt",
+                uniformShirt: "Gömlek",
+                uniformDress: "Elbise",
+                uniformChefJacket: "Şef Ceketi",
+                uniformChefPant: "Şef Pantolonu",
+                categoryHotel: "Otel",
+                categoryRestaurant: "Restoran"
+            }
+        };
+
+        // --- DOM Elements ---
+        const gameTitleElem = document.getElementById('game-title');
+        const playerNameDisplay = document.getElementById('player-name-display');
+        const moneyDisplay = document.getElementById('money-display');
+        const timeDisplay = document.getElementById('time-display');
+        const fabricDisplay = document.getElementById('fabric-display');
+        const uniformsDisplay = document.getElementById('uniforms-display');
+        const messageLog = document.getElementById('message-log');
+
+        const buyFabricTypeSelect = document.getElementById('buy-fabric-type');
+        const buyFabricAmountInput = document.getElementById('buy-fabric-amount');
+        const buyFabricButton = document.getElementById('buy-fabric-button');
+
+        const produceUniformsTypeSelect = document.getElementById('produce-uniforms-type');
+        const produceUniformsAmountInput = document.getElementById('produce-uniforms-amount');
+        const produceUniformsButton = document.getElementById('produce-uniforms-button');
+
+        const activateEcommerceButton = document.getElementById('activate-ecommerce-button');
+        const ecommerceStatusSpan = document.getElementById('ecommerce-status');
+        const hireDesignerButton = document.getElementById('hire-designer-button');
+        const investMarketingButton = document.getElementById('invest-marketing-button');
+
+        const quotationRequestsContainer = document.getElementById('quotation-requests-container');
+
+        const welcomeModal = document.getElementById('welcome-modal');
+        const welcomeTitle = document.getElementById('welcome-title');
+        const welcomeMessage = document.getElementById('welcome-message');
+        const playerNameInput = document.getElementById('player-name-input');
+        const langEnButton = document.getElementById('lang-en-button');
+        const langTrButton = document.getElementById('lang-tr-button');
+        const startGameButton = document.getElementById('start-game-button');
+
+        const gameOverModal = document.getElementById('game-over-modal');
+        const gameOverTitle = document.getElementById('game-over-title');
+        const gameOverMessage = document.getElementById('game-over-message');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-button');
+
+        const alertModal = document.getElementById('alert-modal');
+        const alertTitle = document.getElementById('alert-title');
+        const alertMessage = document.getElementById('alert-message');
+        const alertConfirmButton = document.getElementById('alert-confirm-button');
+        const alertCancelButton = document.getElementById('alert-cancel-button');
+
+        // --- Game Functions ---
+
+        /**
+         * Sets the game language and updates all UI text.
+         * @param {string} lang - 'EN' or 'TR'.
+         */
+        function setLanguage(lang) {
+            game.currentLanguage = lang;
+            const t = translations[lang];
+
+            // Update main game UI
+            gameTitleElem.textContent = t.gameTitle;
+            document.getElementById('money-label').textContent = t.moneyLabel;
+            document.getElementById('time-label').textContent = t.timeLeftLabel;
+            document.getElementById('fabric-label').textContent = t.fabricLabel;
+            document.getElementById('uniforms-label').textContent = t.uniformsLabel;
+            document.getElementById('buy-fabric-title').textContent = t.buyFabricTitle;
+            document.getElementById('produce-uniforms-title').textContent = t.produceUniformsTitle;
+            document.getElementById('sell-uniforms-title').textContent = t.sellUniformsTitle;
+            document.getElementById('investments-title').textContent = t.investmentsTitle;
+
+            // Update buttons and their text
+            buyFabricButton.textContent = `${t.buyButton} (${t.moneyLabel}: $${FABRIC_PRICES[buyFabricTypeSelect.value] || 0}/${t.fabricUnit})`;
+            produceUniformsButton.textContent = `${t.produceButton}`;
+            activateEcommerceButton.textContent = t.activateEcom;
+            hireDesignerButton.textContent = t.hireDesigner;
+            investMarketingButton.textContent = t.investMarketing;
+            restartButton.textContent = t.playAgain;
+            alertConfirmButton.textContent = t.alertConfirm;
+            alertCancelButton.textContent = t.alertCancel;
+
+            // Update welcome modal
+            welcomeTitle.textContent = t.welcomeTitle;
+            welcomeMessage.textContent = t.welcomeMessage;
+            playerNameInput.placeholder = t.playerNamePlaceholder;
+            startGameButton.textContent = t.startGame;
+
+            // Update e-commerce status text
+            ecommerceStatusSpan.textContent = game.ecomActive ? t.ecomStatusActive : t.ecomStatusInactive;
+
+            // Update dynamically generated content (like fabric/uniform selects)
+            populateFabricSelects();
+            populateUniformSelects();
+
+            // Re-render quotation requests to update their language
+            renderQuotationRequests();
+
+            // Update player name display if set
+            if (game.playerName) {
+                playerNameDisplay.textContent = t.playerNameDisplay.replace('{playerName}', game.playerName);
+            }
+
+            // Highlight active language button
+            langEnButton.classList.toggle('active', lang === 'EN');
+            langTrButton.classList.toggle('active', lang === 'TR');
+        }
+
+        /**
+         * Displays a custom modal message.
+         * @param {string} message - The message to display.
+         * @param {function} onConfirm - Callback for confirm button.
+         * @param {boolean} showCancel - Whether to show the cancel button.
+         * @param {string} title - Optional title for the alert modal.
+         */
+        function showAlert(message, onConfirm = null, showCancel = false, title = translations[game.currentLanguage].alertTitle) {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            alertConfirmButton.onclick = () => {
+                alertModal.style.display = 'none';
+                if (onConfirm) onConfirm();
+            };
+            if (showCancel) {
+                alertCancelButton.style.display = 'inline-block';
+                alertCancelButton.onclick = () => {
+                    alertModal.style.display = 'none';
+                };
+            } else {
+                alertCancelButton.style.display = 'none';
+            }
+            alertModal.style.display = 'flex';
+        }
+
+        /**
+         * Adds a message to the game log.
+         * @param {string} message - The message to add.
+         * @param {string} type - The type of message ('normal', 'error', 'success', 'info').
+         */
+        function logMessage(message, type = 'normal') {
+            const p = document.createElement('p');
+            p.textContent = message;
+            if (type !== 'normal') {
+                p.classList.add(type);
+            }
+            messageLog.prepend(p); // Add to the top
+            // Limit log to 10 messages for readability
+            while (messageLog.children.length > 10) {
+                messageLog.removeChild(messageLog.lastChild);
+            }
+        }
+
+        /**
+         * Updates the display of all game stats.
+         */
+        function updateDisplay() {
+            const t = translations[game.currentLanguage];
+            moneyDisplay.textContent = `$${game.money.toFixed(2)}`;
+            timeDisplay.textContent = formatTime(game.timeLeft);
+
+            // Update fabric display
+            let fabricHtml = '';
+            for (const type in game.fabrics) {
+                fabricHtml += `<span style="display: block;">${t['fabric' + type.charAt(0).toUpperCase() + type.slice(1)]}: ${game.fabrics[type]} ${t.fabricUnit}</span>`;
+            }
+            fabricDisplay.innerHTML = fabricHtml || `0 ${t.fabricUnit}`;
+
+            // Update uniforms display
+            let uniformsHtml = '';
+            for (const type in game.uniforms) {
+                if (game.uniforms[type] > 0) {
+                     uniformsHtml += `<span style="display: block;">${t['uniform' + type.charAt(0).toUpperCase() + type.slice(1)]}: ${game.uniforms[type]} ${t.uniformUnit}</span>`;
+                }
+            }
+            uniformsDisplay.innerHTML = uniformsHtml || `0 ${t.uniformUnit}`;
+
+            // Enable/disable buttons based on current state
+            const selectedFabricCost = FABRIC_PRICES[buyFabricTypeSelect.value] || 0;
+            buyFabricButton.disabled = (game.money < selectedFabricCost);
+            buyFabricButton.classList.toggle('disabled', buyFabricButton.disabled);
+            buyFabricButton.textContent = `${t.buyButton} ($${selectedFabricCost}/${t.fabricUnit})`;
+
+
+            const selectedUniformType = UNIFORM_SPECS[produceUniformsTypeSelect.value];
+            let canProduce = true;
+            if (selectedUniformType) {
+                for (const fabricType in selectedUniformType.fabricNeeded) {
+                    if (game.fabrics[fabricType] < selectedUniformType.fabricNeeded[fabricType]) {
+                        canProduce = false;
+                        break;
+                    }
+                }
+            } else {
+                canProduce = false; // No uniform type selected
+            }
+            produceUniformsButton.disabled = !canProduce;
+            produceUniformsButton.classList.toggle('disabled', produceUniformsButton.disabled);
+            produceUniformsButton.textContent = `${t.produceButton}`;
+
+
+            activateEcommerceButton.disabled = game.ecomActive || (game.money < 2000);
+            activateEcommerceButton.classList.toggle('disabled', activateEcommerceButton.disabled);
+            ecommerceStatusSpan.textContent = game.ecomActive ? t.ecomStatusActive : t.ecomStatusInactive;
+
+            hireDesignerButton.disabled = game.designerHired || (game.money < DESIGNER_COST);
+            hireDesignerButton.classList.toggle('disabled', hireDesignerButton.disabled);
+
+            investMarketingButton.disabled = game.marketingInvested || (game.money < MARKETING_COST);
+            investMarketingButton.classList.toggle('disabled', investMarketingButton.disabled);
+        }
+
+        /**
+         * Formats seconds into MM:SS string.
+         * @param {number} totalSeconds - The total number of seconds.
+         * @returns {string} Formatted time string.
+         */
+        function formatTime(totalSeconds) {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        /**
+         * Game loop, called every second.
+         */
+        function gameLoop() {
+            game.timeLeft--;
+
+            // Passive income from e-commerce
+            if (game.ecomActive) {
+                game.money += ECOM_PASSIVE_INCOME_PER_SECOND;
+            }
+
+            // Generate new quotation requests
+            if (Math.random() < getQuotationChancePerSecond()) {
+                generateQuotationRequest();
+            }
+
+            updateDisplay();
+            checkGameOver();
+        }
+
+        /**
+         * Gets the current chance of a quotation appearing per second.
+         * @returns {number} The probability.
+         */
+        function getQuotationChancePerSecond() {
+            let chance = QUOTATION_CHANCE_BASE;
+            if (game.marketingInvested) {
+                chance += QUOTATION_CHANCE_MARKETING_BONUS;
+            }
+            return chance;
+        }
+
+        /**
+         * Gets the current success chance for a quotation.
+         * @returns {number} The success chance percentage (0-100).
+         */
+        function getQuotationSuccessChance() {
+            let chance = QUOTATION_SUCCESS_BASE;
+            if (game.designerHired) {
+                chance += QUOTATION_SUCCESS_DESIGNER_BONUS;
+            }
+            return Math.min(1, chance) * 100; // Cap at 100% and convert to percentage
+        }
+
+        /**
+         * Generates and displays a new quotation request.
+         */
+        function generateQuotationRequest() {
+            const t = translations[game.currentLanguage];
+            const uniformTypesArray = Object.values(UNIFORM_SPECS);
+            const randomUniformType = uniformTypesArray[Math.floor(Math.random() * uniformTypesArray.length)];
+            const quantity = Math.floor(Math.random() * 10) + 5; // 5 to 14 units
+            const totalPrice = quantity * randomUniformType.price;
+            const requestId = Date.now(); // Unique ID for the request
+
+            const randomBuyerName = BUYER_NAMES[Math.floor(Math.random() * BUYER_NAMES.length)];
+            let randomEstablishmentName;
+            if (randomUniformType.category === 'Hotel') {
+                randomEstablishmentName = HOTEL_NAMES[Math.floor(Math.random() * HOTEL_NAMES.length)];
+            } else {
+                randomEstablishmentName = RESTAURANT_NAMES[Math.floor(Math.random() * RESTAURANT_NAMES.length)];
+            }
+
+            const request = {
+                id: requestId,
+                uniformType: randomUniformType.id,
+                quantity: quantity,
+                totalPrice: totalPrice,
+                category: randomUniformType.category,
+                buyerName: randomBuyerName,
+                establishmentName: randomEstablishmentName
+            };
+            game.quotationRequests.push(request);
+            renderQuotationRequests();
+            logMessage(t.quotationRequest + `: A ${t['category' + request.category]} client needs ${quantity} ${t['uniform' + request.uniformType.charAt(0).toUpperCase() + request.uniformType.slice(1)]}.`, 'info');
+        }
+
+        /**
+         * Renders all active quotation requests to the UI.
+         */
+        function renderQuotationRequests() {
+            const t = translations[game.currentLanguage];
+            quotationRequestsContainer.innerHTML = ''; // Clear previous requests
+
+            game.quotationRequests.forEach(request => {
+                const uniformSpec = UNIFORM_SPECS[request.uniformType];
+                const requestDiv = document.createElement('div');
+                requestDiv.classList.add('quotation-request');
+                requestDiv.dataset.requestId = request.id;
+
+                const uniformNameTranslated = t['uniform' + request.uniformType.charAt(0).toUpperCase() + request.uniformType.slice(1)];
+                const categoryTranslated = t['category' + request.category];
+                const successChance = getQuotationSuccessChance();
+
+                requestDiv.innerHTML = `
+                    <h3>${t.quotationRequest}</h3>
+                    <p>${t.quotationDetails
+                        .replace('{buyerName}', request.buyerName)
+                        .replace('{establishmentName}', request.establishmentName)
+                        .replace('{category}', categoryTranslated)
+                        .replace('{quantity}', request.quantity)
+                        .replace('{uniformName}', uniformNameTranslated)
+                        .replace('{totalPrice}', request.totalPrice.toFixed(2))
+                        .replace('{successChance}', successChance.toFixed(0))
+                    }</p>
+                    <div class="action-controls">
+                        <button class="game-button accept-quotation-button">${t.acceptQuotation}</button>
+                        <button class="game-button decline-quotation-button">${t.declineQuotation}</button>
+                    </div>
+                `;
+                quotationRequestsContainer.appendChild(requestDiv);
+            });
+
+            // Add event listeners for new buttons
+            document.querySelectorAll('.accept-quotation-button').forEach(button => {
+                button.onclick = (event) => {
+                    const requestId = parseInt(event.target.closest('.quotation-request').dataset.requestId);
+                    handleQuotation(requestId, true);
+                };
+            });
+            document.querySelectorAll('.decline-quotation-button').forEach(button => {
+                button.onclick = (event) => {
+                    const requestId = parseInt(event.target.closest('.quotation-request').dataset.requestId);
+                    handleQuotation(requestId, false);
+                };
+            });
+        }
+
+        /**
+         * Handles a quotation request (accept or decline).
+         * @param {number} requestId - The ID of the request.
+         * @param {boolean} accept - True if accepted, false if declined.
+         */
+        function handleQuotation(requestId, accept) {
+            const t = translations[game.currentLanguage];
+            const requestIndex = game.quotationRequests.findIndex(req => req.id === requestId);
+            if (requestIndex === -1) return; // Request not found
+
+            const request = game.quotationRequests[requestIndex];
+            const uniformSpec = UNIFORM_SPECS[request.uniformType];
+            const uniformNameTranslated = t['uniform' + request.uniformType.charAt(0).toUpperCase() + request.uniformType.slice(1)];
+
+            if (accept) {
+                // Check if player has enough uniforms
+                if (game.uniforms[request.uniformType] >= request.quantity) {
+                    game.uniforms[request.uniformType] -= request.quantity;
+                    logMessage(t.quotationAccepted.replace('{quantity}', request.quantity).replace('{uniformName}', uniformNameTranslated).replace('{buyerName}', request.buyerName), 'info');
+                    game.timeLeft -= ACTION_COST_SECONDS; // Consume time for action
+
+                    // Determine success
+                    const successChance = getQuotationSuccessChance() / 100; // Convert to decimal
+                    if (Math.random() < successChance) {
+                        game.money += request.totalPrice;
+                        logMessage(t.quotationSuccess.replace('{quantity}', request.quantity).replace('{uniformName}', uniformNameTranslated).replace('{buyerName}', request.buyerName).replace('{revenue}', request.totalPrice.toFixed(2)), 'success');
+                    } else {
+                        logMessage(t.quotationFailed.replace('{quantity}', request.quantity).replace('{uniformName}', uniformNameTranslated).replace('{buyerName}', request.buyerName), 'error');
+                    }
+                } else {
+                    showAlert(`Not enough ${uniformNameTranslated} to fulfill this quotation. You need ${request.quantity} but have ${game.uniforms[request.uniformType]}.`);
+                    return; // Do not consume time or remove request if not enough uniforms
+                }
+            } else {
+                logMessage(t.quotationDeclined.replace('{uniformName}', uniformNameTranslated).replace('{buyerName}', request.buyerName), 'normal');
+            }
+
+            // Remove the request after handling
+            game.quotationRequests.splice(requestIndex, 1);
+            renderQuotationRequests(); // Re-render to remove the handled request
+            updateDisplay();
+            checkGameOver();
+        }
+
+
+        /**
+         * Checks if the game is over (win or lose condition met).
+         */
+        function checkGameOver() {
+            const t = translations[game.currentLanguage];
+            if (game.money >= WIN_CONDITION_MONEY) {
+                clearInterval(game.gameInterval);
+                showGameOverModal(t.gameOverTitleWin, t.gameOverMessageWin.replace('{winMoney}', WIN_CONDITION_MONEY), game.money);
+            } else if (game.money <= LOSE_CONDITION_MONEY) {
+                clearInterval(game.gameInterval);
+                showGameOverModal(t.gameOverTitleLoseMoney, t.gameOverMessageLoseMoney, game.money);
+            } else if (game.timeLeft <= 0) {
+                clearInterval(game.gameInterval);
+                showGameOverModal(t.gameOverTitleTime, t.gameOverMessageTime.replace('{finalMoney}', game.money.toFixed(2)), game.money);
+            }
+        }
+
+        /**
+         * Displays the game over modal with a title and message.
+         * @param {string} title - The title for the modal.
+         * @param {string} message - The message for the modal.
+         * @param {number} finalMoney - The player's money at the end of the game.
+         */
+        function showGameOverModal(title, message, finalMoney) {
+            const t = translations[game.currentLanguage];
+            gameOverTitle.textContent = title;
+            gameOverMessage.textContent = message;
+            finalScoreDisplay.textContent = t.finalScore.replace('{finalMoney}', finalMoney.toFixed(2));
+            gameOverModal.style.display = 'flex';
+        }
+
+        /**
+         * Resets the game to its initial state.
+         */
+        function resetGame() {
+            game.money = 1000;
+            game.fabrics = { cotton: 50, cottonPoly: 0, polyester: 0, viscosePoly: 0 };
+            game.uniforms = { tshirt: 0, jacket: 0, trouser: 0, poloTshirt: 0, shirt: 0, dress: 0, chefJacket: 0, chefPant: 0 };
+            game.timeLeft = GAME_DURATION_SECONDS;
+            game.ecomActive = false;
+            game.designerHired = false;
+            game.marketingInvested = false;
+            game.quotationRequests = [];
+            messageLog.innerHTML = `<p>${translations[game.currentLanguage].welcomeMessage}</p>`;
+            gameOverModal.style.display = 'none';
+            welcomeModal.style.display = 'flex'; // Show welcome modal again
+            playerNameInput.value = ''; // Clear player name input
+            playerNameDisplay.textContent = ''; // Clear player name display
+            clearInterval(game.gameInterval); // Ensure no old interval is running
+            updateDisplay();
+            setLanguage(game.currentLanguage); // Re-apply language to reset button texts etc.
+        }
+
+        /**
+         * Populates the fabric type dropdowns.
+         */
+        function populateFabricSelects() {
+            const t = translations[game.currentLanguage];
+            buyFabricTypeSelect.innerHTML = '';
+            for (const type in FABRIC_PRICES) {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = t['fabric' + type.charAt(0).toUpperCase() + type.slice(1)];
+                buyFabricTypeSelect.appendChild(option);
+            }
+            // Update button text when select changes
+            buyFabricTypeSelect.onchange = () => {
+                const selectedFabricCost = FABRIC_PRICES[buyFabricTypeSelect.value];
+                buyFabricButton.textContent = `${t.buyButton} ($${selectedFabricCost}/${t.fabricUnit})`;
+                updateDisplay(); // Update button disabled state
+            };
+            // Trigger change to set initial button text
+            buyFabricTypeSelect.onchange();
+        }
+
+        /**
+         * Populates the uniform type dropdowns.
+         */
+        function populateUniformSelects() {
+            const t = translations[game.currentLanguage];
+            produceUniformsTypeSelect.innerHTML = '';
+            for (const type in UNIFORM_SPECS) {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = t['uniform' + type.charAt(0).toUpperCase() + type.slice(1)];
+                produceUniformsTypeSelect.appendChild(option);
+            }
+            // Update button text when select changes
+            produceUniformsTypeSelect.onchange = () => {
+                updateDisplay(); // Update button disabled state
+            };
+            // Trigger change to set initial button text
+            produceUniformsTypeSelect.onchange();
+        }
+
+        // --- Event Listeners ---
+
+        // Language buttons in welcome modal
+        langEnButton.addEventListener('click', () => setLanguage('EN'));
+        langTrButton.addEventListener('click', () => setLanguage('TR'));
+
+        // Start Game button
+        startGameButton.addEventListener('click', () => {
+            const playerName = playerNameInput.value.trim();
+            if (playerName) {
+                game.playerName = playerName;
+                playerNameDisplay.textContent = translations[game.currentLanguage].playerNameDisplay.replace('{playerName}', game.playerName);
+                welcomeModal.style.display = 'none';
+                logMessage(translations[game.currentLanguage].welcomeMessage.replace('Please enter your name to start Fabric Fortune: Uniform Edition.', 'Your goal is to reach $' + WIN_CONDITION_MONEY + ' in ' + (GAME_DURATION_SECONDS / 60) + ' minutes. Good luck!'), 'info');
+                game.gameInterval = setInterval(gameLoop, 1000); // Start game loop
+                updateDisplay();
+            } else {
+                showAlert(translations[game.currentLanguage].invalidAmount); // Re-using alert for "invalid amount"
+            }
+        });
+
+        /**
+         * Handles buying fabric.
+         */
+        buyFabricButton.addEventListener('click', () => {
+            const t = translations[game.currentLanguage];
+            const amount = parseInt(buyFabricAmountInput.value);
+            const fabricType = buyFabricTypeSelect.value;
+            const fabricNameTranslated = t['fabric' + fabricType.charAt(0).toUpperCase() + fabricType.slice(1)];
+
+            if (isNaN(amount) || amount <= 0) {
+                showAlert(t.invalidAmount);
+                return;
+            }
+
+            const cost = amount * FABRIC_PRICES[fabricType];
+            if (game.money >= cost) {
+                game.money -= cost;
+                game.fabrics[fabricType] += amount;
+                logMessage(t.boughtFabric.replace('{amount}', amount).replace('{fabricName}', fabricNameTranslated).replace('{cost}', cost.toFixed(2)), 'success');
+                game.timeLeft -= ACTION_COST_SECONDS; // Consume time for action
+                updateDisplay();
+                checkGameOver();
+            } else {
+                showAlert(t.notEnoughMoney.replace('{amount}', amount).replace('{fabricName}', fabricNameTranslated).replace('{cost}', cost.toFixed(2)));
+            }
+        });
+
+        /**
+         * Handles producing uniforms.
+         */
+        produceUniformsButton.addEventListener('click', () => {
+            const t = translations[game.currentLanguage];
+            const amount = parseInt(produceUniformsAmountInput.value);
+            const uniformType = produceUniformsTypeSelect.value;
+            const uniformSpec = UNIFORM_SPECS[uniformType];
+            const uniformNameTranslated = t['uniform' + uniformType.charAt(0).toUpperCase() + uniformType.slice(1)];
+
+            if (isNaN(amount) || amount <= 0) {
+                showAlert(t.invalidAmount);
+                return;
+            }
+
+            let canProduce = true;
+            let neededFabricDetails = [];
+            for (const fabricType in uniformSpec.fabricNeeded) {
+                const needed = uniformSpec.fabricNeeded[fabricType] * amount;
+                if (game.fabrics[fabricType] < needed) {
+                    canProduce = false;
+                    const fabricNameTranslated = t['fabric' + fabricType.charAt(0).toUpperCase() + fabricType.slice(1)];
+                    showAlert(t.notEnoughFabric.replace('{amount}', amount).replace('{uniformName}', uniformNameTranslated).replace('{needed}', needed).replace('{fabricName}', fabricNameTranslated));
+                    return;
+                }
+                neededFabricDetails.push(`${needed} ${t['fabric' + fabricType.charAt(0).toUpperCase() + fabricType.slice(1)]}`);
+            }
+
+            if (canProduce) {
+                for (const fabricType in uniformSpec.fabricNeeded) {
+                    game.fabrics[fabricType] -= uniformSpec.fabricNeeded[fabricType] * amount;
+                }
+                game.uniforms[uniformType] += amount;
+                logMessage(t.producedUniforms.replace('{amount}', amount).replace('{uniformName}', uniformNameTranslated).replace('{fabricDetails}', neededFabricDetails.join(', ')), 'success');
+                game.timeLeft -= ACTION_COST_SECONDS; // Consume time for action
+                updateDisplay();
+                checkGameOver();
+            }
+        });
+
+        /**
+         * Handles activating e-commerce.
+         */
+        activateEcommerceButton.addEventListener('click', () => {
+            const t = translations[game.currentLanguage];
+            if (!game.ecomActive) {
+                if (game.money >= 2000) {
+                    game.money -= 2000;
+                    game.ecomActive = true;
+                    logMessage(t.ecomActivated, 'success');
+                    updateDisplay();
+                } else {
+                    showAlert(t.notEnoughMoney.replace('{amount}', '').replace('{fabricName}', 'e-commerce').replace('{cost}', 2000));
+                }
+            } else {
+                showAlert(t.ecomAlreadyActive);
+            }
+        });
+
+        /**
+         * Handles hiring a designer.
+         */
+        hireDesignerButton.addEventListener('click', () => {
+            const t = translations[game.currentLanguage];
+            if (!game.designerHired) {
+                if (game.money >= DESIGNER_COST) {
+                    game.money -= DESIGNER_COST;
+                    game.designerHired = true;
+                    logMessage(t.designerHired, 'success');
+                    updateDisplay();
+                } else {
+                    showAlert(t.notEnoughMoney.replace('{amount}', '').replace('{fabricName}', 'designer').replace('{cost}', DESIGNER_COST));
+                }
+            } else {
+                showAlert(t.designerAlreadyHired);
+            }
+        });
+
+        /**
+         * Handles investing in marketing.
+         */
+        investMarketingButton.addEventListener('click', () => {
+            const t = translations[game.currentLanguage];
+            if (!game.marketingInvested) {
+                if (game.money >= MARKETING_COST) {
+                    game.money -= MARKETING_COST;
+                    game.marketingInvested = true;
+                    logMessage(t.investMarketing, 'success');
+                    updateDisplay();
+                } else {
+                    showAlert(t.notEnoughMoney.replace('{amount}', '').replace('{fabricName}', 'marketing').replace('{cost}', MARKETING_COST));
+                }
+            } else {
+                showAlert(t.marketingAlreadyInvested);
+            }
+        });
+
+        // Restart button in game over modal
+        restartButton.addEventListener('click', resetGame);
+
+        // --- Initialization ---
+        window.onload = () => {
+            setLanguage('EN'); // Set default language on load
+            populateFabricSelects();
+            populateUniformSelects();
+            updateDisplay();
+            welcomeModal.style.display = 'flex'; // Show welcome modal first
+        };
+    </script>
+</body>
+</html>

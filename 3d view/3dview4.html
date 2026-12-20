@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced 3D Viewer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+        }
+        .panel {
+            background-color: #1a1a1a;
+        }
+        .btn-primary {
+            @apply bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300;
+        }
+        .btn-secondary {
+            @apply bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg transition duration-300;
+        }
+        .input-file {
+            @apply block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-gray-700 file:text-white hover:file:bg-gray-600 cursor-pointer;
+        }
+        .control-section {
+            @apply border-b border-gray-700 pb-4 mb-4;
+        }
+        .uv-layer {
+            @apply p-2 cursor-pointer rounded-md hover:bg-gray-700 transition-colors;
+        }
+        .uv-layer.selected {
+            @apply bg-indigo-600;
+        }
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #loading-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .hover-effect {
+            transition: all 0.3s ease;
+        }
+        .hover-effect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden">
+
+    <!-- Left Side Panel -->
+    <aside class="w-full md:w-96 panel p-6 flex flex-col shadow-2xl overflow-y-auto md:h-full flex-shrink-0">
+        <h1 class="text-3xl font-bold mb-6 text-white">3D Customizer</h1>
+        
+        <!-- Model Upload -->
+        <div class="control-section">
+            <label for="model-file" class="block text-sm font-medium mb-2">3D Model (.glb, .gltf)</label>
+            <input type="file" id="model-file" accept=".glb, .gltf" class="input-file">
+        </div>
+
+        <!-- Environment Controls -->
+        <div class="control-section">
+            <h2 class="text-xl font-semibold mb-4">Environment</h2>
+            <div class="flex items-center justify-between mb-2">
+                <label for="bg-color" class="text-sm">Background Color</label>
+                <input type="color" id="bg-color" value="#000000" class="w-10 h-10 rounded-full">
+            </div>
+            <div>
+                <label for="bg-image" class="block text-sm font-medium mb-2">Background Image</label>
+                <input type="file" id="bg-image" accept="image/*" class="input-file">
+            </div>
+        </div>
+
+        <!-- Object Properties -->
+        <div class="control-section">
+            <h2 class="text-xl font-semibold mb-4">Object Properties</h2>
+            <div class="flex items-center justify-between mb-2">
+                <label for="overlay-color" class="text-sm">Overlay Color</label>
+                <input type="color" id="overlay-color" value="#ffffff" class="w-10 h-10 rounded-full">
+            </div>
+             <div class="flex items-center justify-between mb-2">
+                <label for="overlay-intensity" class="text-sm">Intensity</label>
+                <input type="range" id="overlay-intensity" min="0" max="1" step="0.01" value="0.5" class="w-1/2">
+            </div>
+            <div>
+                <label for="texture-image" class="block text-sm font-medium mb-2">Apply Texture</label>
+                <input type="file" id="texture-image" accept="image/*" class="input-file">
+            </div>
+        </div>
+        
+        <!-- UV Maps -->
+        <div class="control-section">
+            <h2 class="text-xl font-semibold mb-4">UV Maps</h2>
+            <div id="uv-maps-container" class="space-y-2 max-h-48 overflow-y-auto">
+                <p class="text-gray-400">Load a model to see UV maps</p>
+            </div>
+        </div>
+
+        <!-- Lighting & Actions -->
+        <div>
+            <h2 class="text-xl font-semibold mb-4">Actions</h2>
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm">Toggle Lights</span>
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="light-toggle" class="sr-only peer" checked>
+                    <div class="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </label>
+            </div>
+            <button id="snapshot-btn" class="w-full btn-primary hover-effect">
+                <i class="fas fa-camera mr-2"></i>Take Snapshot
+            </button>
+        </div>
+    </aside>
+
+    <!-- Right Side 3D View -->
+    <main class="flex-1 relative">
+        <div id="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div id="loading-spinner" class="hidden">
+                <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- DOM Elements ---
+        const modelInput = document.getElementById('model-file');
+        const bgColorInput = document.getElementById('bg-color');
+        const bgImageInput = document.getElementById('bg-image');
+        const overlayColorInput = document.getElementById('overlay-color');
+        const overlayIntensityInput = document.getElementById('overlay-intensity');
+        const textureImageInput = document.getElementById('texture-image');
+        const uvMapsContainer = document.getElementById('uv-maps-container');
+        const lightToggle = document.getElementById('light-toggle');
+        const snapshotBtn = document.getElementById('snapshot-btn');
+        const canvasContainer = document.getElementById('canvas-container');
+        const canvas = document.getElementById('canvas');
+        const loadingSpinner = document.getElementById('loading-spinner');
+
+        // --- 3D Scene Variables ---
+        let scene, camera, renderer, controls, model, ambientLight, directionalLight;
+        let originalMaterials = new Map();
+        let highlightedMesh = null;
+
+        // --- Initialization ---
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000000);
+
+            camera = new THREE.PerspectiveCamera(75, canvasContainer.clientWidth / canvasContainer.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1, 3);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // --- Event Listeners ---
+        modelInput.addEventListener('change', (e) => loadModel(e.target.files[0]));
+        bgColorInput.addEventListener('input', (e) => scene.background = new THREE.Color(e.target.value));
+        bgImageInput.addEventListener('change', (e) => setBackgroundImage(e.target.files[0]));
+        overlayColorInput.addEventListener('input', applyOverlayColor);
+        overlayIntensityInput.addEventListener('input', applyOverlayColor);
+        textureImageInput.addEventListener('change', (e) => applyTexture(e.target.files[0]));
+        lightToggle.addEventListener('change', (e) => toggleLights(e.target.checked));
+        snapshotBtn.addEventListener('click', takeSnapshot);
+
+        // --- Core Functions ---
+        function loadModel(file) {
+            if (!file) return;
+            loadingSpinner.classList.remove('hidden');
+            const loader = new THREE.GLTFLoader();
+            const url = URL.createObjectURL(file);
+            loader.load(url, (gltf) => {
+                if (model) {
+                    scene.remove(model);
+                }
+                model = gltf.scene;
+                scene.add(model);
+                
+                originalMaterials.clear();
+                model.traverse((node) => {
+                    if (node.isMesh) {
+                        originalMaterials.set(node.uuid, node.material.clone());
+                    }
+                });
+
+                centerAndFrameModel(model);
+                populateUVMaps();
+                loadingSpinner.classList.add('hidden');
+            }, undefined, (error) => {
+                console.error(error);
+                loadingSpinner.classList.add('hidden');
+            });
+        }
+
+        function setBackgroundImage(file) {
+            if (!file) return;
+            const loader = new THREE.TextureLoader();
+            const url = URL.createObjectURL(file);
+            loader.load(url, (texture) => {
+                texture.mapping = THREE.EquirectangularReflectionMapping;
+                scene.background = texture;
+                scene.environment = texture;
+            });
+        }
+        
+        function applyOverlayColor() {
+            if (!model) return;
+            const color = new THREE.Color(overlayColorInput.value);
+            const intensity = parseFloat(overlayIntensityInput.value);
+
+            model.traverse((node) => {
+                if (node.isMesh) {
+                    const originalMaterial = originalMaterials.get(node.uuid);
+                    if (originalMaterial) {
+                        node.material = originalMaterial.clone();
+                        node.material.color.lerp(color, intensity);
+                    }
+                }
+            });
+        }
+
+        function applyTexture(file) {
+            if (!model || !file) return;
+            const loader = new THREE.TextureLoader();
+            const url = URL.createObjectURL(file);
+            loader.load(url, (texture) => {
+                model.traverse((node) => {
+                    if (node.isMesh) {
+                        const originalMaterial = originalMaterials.get(node.uuid);
+                        if (originalMaterial) {
+                           node.material = originalMaterial.clone();
+                           node.material.map = texture;
+                           node.material.needsUpdate = true;
+                        }
+                    }
+                });
+            });
+        }
+
+        function populateUVMaps() {
+            uvMapsContainer.innerHTML = '';
+            if (!model) {
+                uvMapsContainer.innerHTML = '<p class="text-gray-400">Load a model to see UV maps</p>';
+                return;
+            }
+
+            const meshes = [];
+            model.traverse((node) => {
+                if (node.isMesh) {
+                    meshes.push(node);
+                }
+            });
+            
+            if (meshes.length === 0) {
+                 uvMapsContainer.innerHTML = '<p class="text-gray-400">No UV maps found in this model</p>';
+                return;
+            }
+
+            meshes.forEach((mesh, index) => {
+                const layer = document.createElement('div');
+                layer.className = 'uv-layer';
+                layer.textContent = mesh.name || `UV Layer ${index + 1}`;
+                layer.onclick = () => selectUVLayer(mesh);
+                uvMapsContainer.appendChild(layer);
+            });
+        }
+        
+        function selectUVLayer(mesh) {
+             // Reset previously highlighted mesh
+            if (highlightedMesh) {
+                highlightedMesh.material = originalMaterials.get(highlightedMesh.uuid);
+            }
+
+            // Remove previous selection styles
+            document.querySelectorAll('.uv-layer.selected').forEach(el => el.classList.remove('selected'));
+            
+            // Highlight new mesh
+            if (highlightedMesh !== mesh) {
+                highlightedMesh = mesh;
+                const highlightMaterial = new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: true });
+                mesh.material = highlightMaterial;
+                
+                // Style the selected layer
+                const layers = Array.from(uvMapsContainer.children);
+                const meshIndex = Array.from(originalMaterials.keys()).indexOf(mesh.uuid);
+                if (layers[meshIndex]) {
+                    layers[meshIndex].classList.add('selected');
+                }
+            } else {
+                highlightedMesh = null; // Deselect if clicking the same one
+            }
+        }
+
+
+        function toggleLights(enabled) {
+            ambientLight.visible = enabled;
+            directionalLight.visible = enabled;
+        }
+
+        function takeSnapshot() {
+            const link = document.createElement('a');
+            link.download = '3d-snapshot.png';
+            link.href = renderer.domElement.toDataURL();
+            link.click();
+        }
+
+        function centerAndFrameModel(obj) {
+            const box = new THREE.Box3().setFromObject(obj);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            const cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+            
+            camera.position.z = center.z + cameraZ * 1.5;
+            camera.position.x = center.x;
+            camera.position.y = center.y;
+            controls.target.copy(center);
+            controls.update();
+        }
+        
+        function onWindowResize() {
+            camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        }
+
+        // --- Start the app ---
+        init();
+    </script>
+</body>
+</html>

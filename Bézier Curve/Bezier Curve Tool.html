@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bezier Curvature Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        #app-container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 24px;
+            width: 100%;
+            max-width: 900px; /* Max width for larger screens */
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio (height / width * 100%) */
+            background-color: #f8f8f8;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair; /* Default cursor for adding points */
+        }
+        .edit-cursor {
+            cursor: grab !important; /* Cursor for editing */
+        }
+        .control-panel {
+            display: flex;
+            flex-wrap: wrap; /* Allow wrapping on small screens */
+            gap: 12px;
+            justify-content: center;
+        }
+        .control-button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border: none;
+            cursor: pointer;
+        }
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+        .control-button.active {
+            background-color: #4f46e5; /* Indigo 600 */
+            color: white;
+        }
+        .control-button.add-mode {
+            background-color: #6366f1; /* Indigo 500 */
+            color: white;
+        }
+        .control-button.edit-mode {
+            background-color: #22c55e; /* Green 500 */
+            color: white;
+        }
+        .control-button.clear-button {
+            background-color: #ef4444; /* Red 500 */
+            color: white;
+        }
+        .control-button.add-mode:hover {
+            background-color: #4f46e5; /* Indigo 600 */
+        }
+        .control-button.edit-mode:hover {
+            background-color: #16a34a; /* Green 600 */
+        }
+        .control-button.clear-button:hover {
+            background-color: #dc2626; /* Red 600 */
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-4">Bezier Curvature Tool</h1>
+        <div class="control-panel">
+            <button id="addModeBtn" class="control-button add-mode active">Add Point</button>
+            <button id="editModeBtn" class="control-button edit-mode">Edit Curve</button>
+            <button id="clearBtn" class="control-button clear-button">Clear Canvas</button>
+        </div>
+        <div id="canvas-container">
+            <canvas id="bezierCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Get canvas and context
+        const canvas = document.getElementById('bezierCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvas-container');
+
+        // Buttons
+        const addModeBtn = document.getElementById('addModeBtn');
+        const editModeBtn = document.getElementById('editModeBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Global variables for application state
+        let points = []; // Array to store anchor points and their handles
+        let currentMode = 'add'; // 'add' or 'edit'
+        let dragging = false;
+        let draggedPoint = null; // Reference to the point object being dragged
+        let draggedHandleType = null; // 'handle1', 'handle2', or 'anchor'
+
+        // Constants for drawing
+        const ANCHOR_RADIUS = 6;
+        const HANDLE_RADIUS = 4;
+        const HIT_TOLERANCE = 10; // Pixels for clicking on points/handles
+
+        // --- Utility Functions ---
+
+        /**
+         * Resizes the canvas to fill its container and redraws content.
+         */
+        function resizeCanvas() {
+            // Set canvas dimensions based on its container's clientWidth and clientHeight
+            // This ensures the canvas is responsive and maintains its aspect ratio
+            canvas.width = canvasContainer.clientWidth;
+            canvas.height = canvasContainer.clientHeight;
+            draw(); // Redraw everything after resizing
+        }
+
+        /**
+         * Calculates the distance between two points.
+         * @param {number} x1
+         * @param {number} y1
+         * @param {number} x2
+         * @param {number} y2
+         * @returns {number} Distance
+         */
+        function dist(x1, y1, x2, y2) {
+            return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+        }
+
+        /**
+         * Finds if a point or handle is clicked within the hit tolerance.
+         * @param {number} mouseX - Mouse X coordinate
+         * @param {number} mouseY - Mouse Y coordinate
+         * @returns {object|null} An object containing the point, type ('anchor', 'handle1', 'handle2'), and index, or null if nothing is hit.
+         */
+        function getHitPoint(mouseX, mouseY) {
+            for (let i = 0; i < points.length; i++) {
+                const p = points[i];
+
+                // Check anchor point
+                if (dist(mouseX, mouseY, p.x, p.y) < ANCHOR_RADIUS + HIT_TOLERANCE) {
+                    return { point: p, type: 'anchor', index: i };
+                }
+
+                // Check handle1 (incoming)
+                if (p.handle1X !== undefined && dist(mouseX, mouseY, p.handle1X, p.handle1Y) < HANDLE_RADIUS + HIT_TOLERANCE) {
+                    return { point: p, type: 'handle1', index: i };
+                }
+
+                // Check handle2 (outgoing)
+                if (p.handle2X !== undefined && dist(mouseX, mouseY, p.handle2X, p.handle2Y) < HANDLE_RADIUS + HIT_TOLERANCE) {
+                    return { point: p, type: 'handle2', index: i };
+                }
+            }
+            return null;
+        }
+
+        /**
+         * Draws all Bezier curves, anchor points, and handles.
+         */
+        function draw() {
+            // Clear the canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw paths
+            ctx.strokeStyle = '#3b82f6'; // Blue 500
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (points.length > 0) {
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+
+                for (let i = 0; i < points.length - 1; i++) {
+                    const p1 = points[i];
+                    const p2 = points[i + 1];
+
+                    // Ensure handles exist for Bezier curve
+                    // If handles are not explicitly set, default them to the anchor points
+                    const cp1x = p1.handle2X !== undefined ? p1.handle2X : p1.x;
+                    const cp1y = p1.handle2Y !== undefined ? p1.handle2Y : p1.y;
+                    const cp2x = p2.handle1X !== undefined ? p2.handle1X : p2.x;
+                    const cp2y = p2.handle1Y !== undefined ? p2.handle1Y : p2.y;
+
+                    ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+                }
+                ctx.stroke();
+            }
+
+            // Draw anchor points and handles in 'edit' mode
+            if (currentMode === 'edit') {
+                for (let i = 0; i < points.length; i++) {
+                    const p = points[i];
+
+                    // Draw handle lines
+                    ctx.strokeStyle = '#9ca3af'; // Gray 400
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    if (p.handle1X !== undefined) {
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.handle1X, p.handle1Y);
+                    }
+                    if (p.handle2X !== undefined) {
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p.handle2X, p.handle2Y);
+                    }
+                    ctx.stroke();
+
+                    // Draw handle points
+                    ctx.fillStyle = '#fde047'; // Yellow 300
+                    ctx.strokeStyle = '#d97706'; // Amber 700
+                    ctx.lineWidth = 1.5;
+                    if (p.handle1X !== undefined) {
+                        ctx.beginPath();
+                        ctx.arc(p.handle1X, p.handle1Y, HANDLE_RADIUS, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    if (p.handle2X !== undefined) {
+                        ctx.beginPath();
+                        ctx.arc(p.handle2X, p.handle2Y, HANDLE_RADIUS, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+
+                    // Draw anchor points
+                    ctx.fillStyle = '#6366f1'; // Indigo 500
+                    ctx.strokeStyle = '#4f46e5'; // Indigo 600
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, ANCHOR_RADIUS, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // --- Event Handlers ---
+
+        /**
+         * Handles mouse down event on the canvas.
+         * @param {MouseEvent} e
+         */
+        function handleMouseDown(e) {
+            // Get mouse coordinates relative to the canvas
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            if (currentMode === 'add') {
+                // Add a new anchor point
+                const newPoint = {
+                    x: mouseX,
+                    y: mouseY,
+                    // Initialize handles near the anchor point
+                    // For the first point, handles are at the point itself.
+                    // For subsequent points, handles are set to create a straight line initially.
+                    handle1X: mouseX,
+                    handle1Y: mouseY,
+                    handle2X: mouseX,
+                    handle2Y: mouseY
+                };
+
+                // If this is not the first point, try to align handles for a smooth start
+                if (points.length > 0) {
+                    const lastPoint = points[points.length - 1];
+                    // Set the new point's incoming handle (handle1) to be a reflection of the last point's outgoing handle (handle2)
+                    // This creates a smooth curve when adding sequentially.
+                    newPoint.handle1X = lastPoint.x + (lastPoint.x - lastPoint.handle2X);
+                    newPoint.handle1Y = lastPoint.y + (lastPoint.y - lastPoint.handle2Y);
+                }
+
+                points.push(newPoint);
+                draw();
+            } else if (currentMode === 'edit') {
+                // Check if an anchor or handle is clicked for dragging
+                const hit = getHitPoint(mouseX, mouseY);
+                if (hit) {
+                    dragging = true;
+                    draggedPoint = hit.point;
+                    draggedHandleType = hit.type;
+                    // Change cursor to grabbing hand
+                    canvas.classList.add('edit-cursor');
+                }
+            }
+        }
+
+        /**
+         * Handles mouse move event on the canvas.
+         * @param {MouseEvent} e
+         */
+        function handleMouseMove(e) {
+            if (!dragging) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            if (draggedPoint) {
+                if (draggedHandleType === 'anchor') {
+                    // Calculate the difference in movement
+                    const dx = mouseX - draggedPoint.x;
+                    const dy = mouseY - draggedPoint.y;
+
+                    // Move the anchor point
+                    draggedPoint.x = mouseX;
+                    draggedPoint.y = mouseY;
+
+                    // Move handles with the anchor point
+                    draggedPoint.handle1X += dx;
+                    draggedPoint.handle1Y += dy;
+                    draggedPoint.handle2X += dx;
+                    draggedPoint.handle2Y += dy;
+
+                } else if (draggedHandleType === 'handle1') {
+                    draggedPoint.handle1X = mouseX;
+                    draggedPoint.handle1Y = mouseY;
+                    // Keep handles symmetrical if Shift key is not pressed
+                    if (!e.shiftKey) {
+                        const dx = draggedPoint.x - draggedPoint.handle1X;
+                        const dy = draggedPoint.y - draggedPoint.handle1Y;
+                        draggedPoint.handle2X = draggedPoint.x + dx;
+                        draggedPoint.handle2Y = draggedPoint.y + dy;
+                    }
+                } else if (draggedHandleType === 'handle2') {
+                    draggedPoint.handle2X = mouseX;
+                    draggedPoint.handle2Y = mouseY;
+                    // Keep handles symmetrical if Shift key is not pressed
+                    if (!e.shiftKey) {
+                        const dx = draggedPoint.x - draggedPoint.handle2X;
+                        const dy = draggedPoint.y - draggedPoint.handle2Y;
+                        draggedPoint.handle1X = draggedPoint.x + dx;
+                        draggedPoint.handle1Y = draggedPoint.y + dy;
+                    }
+                }
+                draw();
+            }
+        }
+
+        /**
+         * Handles mouse up event on the canvas.
+         */
+        function handleMouseUp() {
+            dragging = false;
+            draggedPoint = null;
+            draggedHandleType = null;
+            // Reset cursor
+            canvas.classList.remove('edit-cursor');
+        }
+
+        // --- Mode Switching ---
+
+        /**
+         * Sets the current application mode.
+         * @param {string} mode - 'add' or 'edit'
+         */
+        function setMode(mode) {
+            currentMode = mode;
+            // Update button active states
+            addModeBtn.classList.remove('active');
+            editModeBtn.classList.remove('active');
+            if (mode === 'add') {
+                addModeBtn.classList.add('active');
+                canvas.style.cursor = 'crosshair';
+            } else {
+                editModeBtn.classList.add('active');
+                canvas.style.cursor = 'grab'; // Default for edit mode, changes to grabbing when dragging
+            }
+            draw(); // Redraw to show/hide handles based on mode
+        }
+
+        // --- Event Listeners ---
+
+        // Resize canvas when window resizes
+        window.addEventListener('resize', resizeCanvas);
+
+        // Canvas mouse events
+        canvas.addEventListener('mousedown', handleMouseDown);
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseup', handleMouseUp);
+        canvas.addEventListener('mouseleave', handleMouseUp); // Stop dragging if mouse leaves canvas
+
+        // Button click events
+        addModeBtn.addEventListener('click', () => setMode('add'));
+        editModeBtn.addEventListener('click', () => setMode('edit'));
+        clearBtn.addEventListener('click', () => {
+            points = []; // Clear all points
+            draw(); // Redraw empty canvas
+            setMode('add'); // Go back to add mode
+        });
+
+        // Initial setup
+        window.onload = function() {
+            resizeCanvas(); // Set initial canvas size
+            setMode('add'); // Start in add mode
+        };
+    </script>
+</body>
+</html>

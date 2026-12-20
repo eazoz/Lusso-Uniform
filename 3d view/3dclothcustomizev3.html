@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Cloth Customize v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        
+            background-color: #111827; /* Tailwind's gray-900 */
+        }
+        #message-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background-color: rgba(16, 185, 129, 0.9); /* Tailwind's emerald-500 */
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            display: none;
+            transition: opacity 0.5s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .texture-item:hover {
+            background-color: #374151; /* gray-700 */
+        }
+        .texture-item.selected {
+            border-left: 4px solid #818cf8; /* indigo-400 */
+            background-color: #4b5563; /* gray-600 */
+            font-weight: 600;
+        }
+        /* Tool button styling */
+        .tool-btn {
+            @apply w-full flex items-center justify-start p-2 rounded-lg text-sm text-gray-300 hover:bg-gray-600 transition-colors;
+        }
+        .tool-btn.active {
+            @apply bg-indigo-600 text-white;
+        }
+    </style>
+</head>
+<body class="flex flex-col md:flex-row h-screen text-white overflow-hidden">
+
+    <div id="message-box"></div>
+
+    <aside class="w-full md:w-[480px] bg-gray-800 p-6 flex flex-col shadow-2xl overflow-y-auto md:h-full flex-shrink-0">
+        <div class="flex-shrink-0">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold text-indigo-400">3D Texture Editor</h1>
+                <div class="flex items-center space-x-2">
+                    <button id="resize-smaller-btn" title="Decrease sidebar size" class="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-gray-600 rounded-full transition-colors">-</button>
+                    <button id="resize-bigger-btn" title="Increase sidebar size" class="w-8 h-8 flex items-center justify-center bg-gray-700 hover:bg-gray-600 rounded-full transition-colors">+</button>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <label for="glb-file" class="block text-sm font-medium text-gray-300 mb-2">Upload GLB Model</label>
+                <input type="file" id="glb-file" accept=".glb"
+                       class="block w-full text-sm text-gray-400
+                              file:mr-4 file:py-2 file:px-4
+                              file:rounded-full file:border-0
+                              file:text-sm file:font-semibold
+                              file:bg-indigo-50 file:text-indigo-700
+                              hover:file:bg-indigo-100 cursor-pointer"/>
+            </div>
+
+            <div class="space-y-2 mb-4">
+                <button id="snapshot-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Take Snapshot</button>
+                <button id="reset-btn" class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300">Clear & Reset</button>
+            </div>
+            
+            <div class="mb-4 p-3 bg-gray-900 rounded-lg">
+                <label for="spotlight-toggle" class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm font-medium text-gray-300">Camera Spotlight</span>
+                    <div class="relative">
+                        <input type="checkbox" id="spotlight-toggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <div class="flex-shrink-0 border-t border-gray-700 pt-4 mt-4">
+            <h2 class="text-lg font-semibold mb-3 text-gray-200 flex justify-between items-center">
+                Texture Layers
+                <span id="texture-count" class="text-xs font-normal bg-indigo-500 text-white px-2 py-0.5 rounded-full">0</span>
+            </h2>
+            <div id="texture-layers-panel" class="space-y-1 overflow-y-auto max-h-48">
+                <p id="no-texture-msg" class="text-sm text-gray-400 p-2">Load a model to see textures.</p>
+            </div>
+        </div>
+
+        <div id="texture-editor-panel" class="flex-grow flex flex-col min-h-0 pt-4 hidden">
+            <h2 class="text-lg font-semibold mb-3 text-gray-200 border-b border-gray-600 pb-2 flex-shrink-0">
+                Edit Selected Texture
+            </h2>
+            <div class="flex-grow overflow-y-auto space-y-4 pr-2 mt-2">
+                <div class="w-full bg-gray-700 p-3 rounded-lg flex-shrink-0">
+                    <h3 class="text-md font-semibold text-gray-200 border-b border-gray-600 pb-2 mb-2">Tools</h3>
+                    <div class="space-y-2">
+                        <button id="tool-color" class="tool-btn active"><i class="fas fa-palette w-6 mr-2"></i> Color</button>
+                        <button id="tool-brush" class="tool-btn"><i class="fas fa-paint-brush w-6 mr-2"></i> Brush</button>
+                        <button id="tool-text" class="tool-btn"><i class="fas fa-font w-6 mr-2"></i> Text</button>
+                        <button id="tool-image" class="tool-btn"><i class="fas fa-image w-6 mr-2"></i> Add Image</button>
+                        <button id="tool-bezier" class="tool-btn" disabled><i class="fas fa-bezier-curve w-6 mr-2"></i> Bezier (Soon)</button>
+                    </div>
+                </div>
+
+                <div id="tool-options" class="w-full bg-gray-700 p-3 rounded-lg flex-shrink-0">
+                    </div>
+
+                <div class="w-full min-h-[300px] bg-gray-900 rounded-lg flex items-center justify-center p-2 relative flex-shrink-0">
+                    <p id="editor-placeholder" class="text-gray-500">Select a texture to begin editing</p>
+                    <canvas id="texture-editor-canvas" class="max-w-full max-h-full border border-gray-600 rounded-md hidden"></canvas>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col p-4 bg-gray-900 relative min-h-0">
+        <div id="canvas-container" class="flex-1 bg-gray-900 rounded-xl shadow-inner border border-gray-700 relative">
+            <div id="loading-spinner" class="absolute inset-0 flex items-center justify-center text-indigo-400 text-xl hidden z-10 bg-gray-900 bg-opacity-75">
+                <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-500" xmlns="http://www.w.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Loading...
+            </div>
+            <canvas id="canvas"></canvas>
+        </div>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- Global State ---
+        let scene, camera, renderer, model, cameraSpotlight, controls;
+        let materials = []; 
+        let selectedMaterial = null; 
+        let activeTool = 'color';
+        let uvWireframe = null;
+        let isDrawing = false;
+        
+        // --- DOM Elements ---
+        const sidebar = document.querySelector('aside');
+        const resizeBiggerBtn = document.getElementById('resize-bigger-btn');
+        const resizeSmallerBtn = document.getElementById('resize-smaller-btn');
+        const canvasContainer = document.getElementById('canvas-container');
+        const canvas = document.getElementById('canvas');
+        const glbInput = document.getElementById('glb-file');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const messageBox = document.getElementById('message-box');
+        const snapshotButton = document.getElementById('snapshot-btn');
+        const resetButton = document.getElementById('reset-btn');
+        const spotlightToggle = document.getElementById('spotlight-toggle');
+        const textureLayersPanel = document.getElementById('texture-layers-panel');
+        const noTextureMsg = document.getElementById('no-texture-msg');
+        const textureCountSpan = document.getElementById('texture-count');
+        const textureEditorPanel = document.getElementById('texture-editor-panel');
+        const textureEditorCanvas = document.getElementById('texture-editor-canvas');
+        const editorPlaceholder = document.getElementById('editor-placeholder');
+        const toolOptionsContainer = document.getElementById('tool-options');
+        const toolButtons = {
+            color: document.getElementById('tool-color'),
+            brush: document.getElementById('tool-brush'),
+            text: document.getElementById('tool-text'),
+            image: document.getElementById('tool-image'),
+            bezier: document.getElementById('tool-bezier'),
+        };
+
+        // --- Core 3D Functions ---
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x111827);
+
+            camera = new THREE.PerspectiveCamera(75, canvasContainer.clientWidth / canvasContainer.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1, 3);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            directionalLight.position.set(0, 5, 5);
+            scene.add(directionalLight);
+
+            cameraSpotlight = new THREE.SpotLight(0xffffff, 0, 0, Math.PI / 8, 0.3, 2); 
+            camera.add(cameraSpotlight);
+            cameraSpotlight.target.position.set(0, 0, -1);
+            camera.add(cameraSpotlight.target);
+            scene.add(camera); 
+            
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+        
+        function onWindowResize() {
+            if (!renderer || !camera || !canvasContainer) return;
+            camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // --- File & Model Management ---
+
+        function loadGLBFile(file) {
+            if (!file) return;
+            loadingSpinner.classList.remove('hidden');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                new THREE.GLTFLoader().load(e.target.result, gltf => {
+                    removeCurrentModel();
+                    model = gltf.scene;
+                    scene.add(model);
+                    centerAndFrameModel(model);
+                    extractAndListTextures(model);
+                    showMessage('Model loaded successfully!');
+                    loadingSpinner.classList.add('hidden');
+                }, undefined, error => {
+                    showMessage('Error loading GLB file.', true);
+                    loadingSpinner.classList.add('hidden');
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function centerAndFrameModel(obj) {
+            const box = new THREE.Box3().setFromObject(obj);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            const cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2)) * 1.5;
+            camera.position.set(center.x, center.y, center.z + cameraZ);
+            controls.target.copy(center);
+            controls.update();
+        }
+        
+        function removeCurrentModel() {
+            if (model) {
+                scene.remove(model);
+                model.traverse(child => {
+                    if (child.isMesh) {
+                        child.geometry.dispose();
+                        (Array.isArray(child.material) ? child.material : [child.material]).forEach(mat => {
+                            if (mat.map) mat.map.dispose();
+                            mat.dispose();
+                        });
+                    }
+                });
+            }
+            model = null;
+            materials = [];
+            selectedMaterial = null;
+            clearTexturePanel();
+            hideTextureEditor();
+            removeUVRedLine();
+        }
+
+        function resetScene() {
+            removeCurrentModel();
+            centerAndFrameModel(new THREE.Object3D());
+            showMessage('Scene cleared.');
+            glbInput.value = '';
+        }
+
+        // --- Texture/Material Management ---
+
+        function extractAndListTextures(loadedModel) {
+            const uniqueMaterials = new Map();
+            loadedModel.traverse(child => {
+                if (child.isMesh) {
+                    (Array.isArray(child.material) ? child.material : [child.material]).forEach(mat => {
+                        if (!uniqueMaterials.has(mat.uuid)) {
+                            uniqueMaterials.set(mat.uuid, mat);
+                        }
+                    });
+                }
+            });
+            materials = Array.from(uniqueMaterials.values());
+            renderTexturePanel();
+        }
+
+        function clearTexturePanel() {
+            textureLayersPanel.innerHTML = '';
+            textureLayersPanel.appendChild(noTextureMsg);
+            noTextureMsg.classList.remove('hidden');
+            textureCountSpan.textContent = '0';
+        }
+
+        function renderTexturePanel() {
+            clearTexturePanel();
+            if (materials.length === 0) return;
+            noTextureMsg.classList.add('hidden');
+            textureCountSpan.textContent = materials.length;
+            materials.forEach((material, index) => {
+                const materialName = material.name || `Material ${index + 1}`;
+                const item = document.createElement('div');
+                item.className = 'texture-item p-2 cursor-pointer rounded-lg text-sm transition';
+                item.dataset.uuid = material.uuid;
+                item.innerHTML = `<p class="truncate">${materialName}</p>`;
+                item.onclick = () => selectTexture(material);
+                textureLayersPanel.appendChild(item);
+            });
+        }
+
+        function selectTexture(material) {
+            selectedMaterial = material;
+            document.querySelectorAll('.texture-item').forEach(item => {
+                item.classList.toggle('selected', item.dataset.uuid === material.uuid);
+            });
+            showTextureEditor(material);
+            highlightTextureUVs(material);
+            showMessage(`Selected: ${material.name || 'Material'}`);
+            setActiveTool(activeTool); // Re-render options for the new material
+        }
+
+        // --- 2D Texture Editor ---
+
+        function showTextureEditor(material) {
+             textureEditorPanel.classList.remove('hidden');
+             editorPlaceholder.classList.add('hidden');
+             textureEditorCanvas.classList.remove('hidden');
+             
+             const ctx = textureEditorCanvas.getContext('2d');
+             if (material.map && material.map.image) {
+                 textureEditorCanvas.width = material.map.image.width;
+                 textureEditorCanvas.height = material.map.image.height;
+                 ctx.drawImage(material.map.image, 0, 0);
+             } else {
+                 textureEditorCanvas.width = 512;
+                 textureEditorCanvas.height = 512;
+                 ctx.fillStyle = `#${material.color.getHexString()}`;
+                 ctx.fillRect(0, 0, 512, 512);
+             }
+        }
+        
+        function hideTextureEditor() {
+            textureEditorPanel.classList.add('hidden');
+            if (editorPlaceholder) {
+                editorPlaceholder.classList.remove('hidden');
+            }
+            if (textureEditorCanvas) {
+                textureEditorCanvas.classList.add('hidden');
+            }
+        }
+
+        function update3DTexture() {
+            if (!selectedMaterial) return;
+            if (!selectedMaterial.map) {
+                selectedMaterial.map = new THREE.CanvasTexture(textureEditorCanvas);
+            }
+            selectedMaterial.map.needsUpdate = true;
+        }
+
+        // --- Tool Logic ---
+        function setActiveTool(tool) {
+            activeTool = tool;
+            Object.values(toolButtons).forEach(btn => btn.classList.remove('active'));
+            if(toolButtons[tool]) {
+                toolButtons[tool].classList.add('active');
+            }
+            renderToolOptions();
+        }
+
+        function renderToolOptions() {
+            toolOptionsContainer.innerHTML = '';
+            if (!selectedMaterial) {
+                toolOptionsContainer.innerHTML = `<p class="text-xs text-gray-400">Select a texture to see options.</p>`;
+                return;
+            };
+
+            let content = '';
+            switch (activeTool) {
+                case 'color':
+                    content = `
+                        <h4 class="text-md font-semibold mb-2">Material Color</h4>
+                        <p class="text-xs text-gray-400 mb-2">Changes the base color. Best for materials without an image.</p>
+                        <input type="color" id="color-picker" class="w-full h-10 p-1 bg-gray-800 rounded-md cursor-pointer" value="#${selectedMaterial.color.getHexString()}">
+                    `;
+                    break;
+                case 'brush':
+                    content = `
+                        <h4 class="text-md font-semibold mb-2">Brush Options</h4>
+                        <label for="brush-color" class="text-xs">Color</label>
+                        <input type="color" id="brush-color" class="w-full h-10 p-1 bg-gray-800 rounded-md cursor-pointer" value="#ff0000">
+                        <label for="brush-size" class="text-xs mt-2">Size</label>
+                        <input type="range" id="brush-size" min="1" max="50" value="5" class="w-full">
+                    `;
+                    break;
+                case 'text':
+                    content = `
+                        <h4 class="text-md font-semibold mb-2">Add Text</h4>
+                        <input type="text" id="text-input" placeholder="Enter text..." class="w-full p-2 bg-gray-800 rounded-md text-white mb-2">
+                        <label for="text-color" class="text-xs">Color</label>
+                        <input type="color" id="text-color" class="w-full h-8 p-1 bg-gray-800 rounded-md cursor-pointer mb-2" value="#ffffff">
+                        <label for="text-size" class="text-xs">Font Size</label>
+                        <input type="number" id="text-size" value="50" class="w-full p-2 bg-gray-800 rounded-md text-white mb-2">
+                        <button id="add-text-btn" class="w-full bg-indigo-600 p-2 rounded-md hover:bg-indigo-700">Add Text</button>
+                    `;
+                    break;
+                case 'image':
+                     content = `
+                        <h4 class="text-md font-semibold mb-2">Overlay Image</h4>
+                        <p class="text-xs text-gray-400 mb-2">Upload an image to draw over the current texture.</p>
+                        <input type="file" id="image-upload" accept="image/*" class="w-full text-sm text-gray-400 file:mr-2 file:py-1 file:px-2 file:rounded-full file:border-0 file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    `;
+                    break;
+            }
+            toolOptionsContainer.innerHTML = content;
+            addToolOptionListeners();
+        }
+        
+        function addToolOptionListeners() {
+             toolOptionsContainer.addEventListener('input', (e) => {
+                if (e.target.id === 'color-picker') {
+                    selectedMaterial.color.set(e.target.value);
+                }
+             });
+             toolOptionsContainer.addEventListener('click', (e) => {
+                if (e.target.id === 'add-text-btn') {
+                    const text = document.getElementById('text-input').value;
+                    const color = document.getElementById('text-color').value;
+                    const size = document.getElementById('text-size').value;
+                    if (!text) return;
+
+                    const ctx = textureEditorCanvas.getContext('2d');
+                    ctx.fillStyle = color;
+                    ctx.font = `${size}px Arial`;
+                    ctx.fillText(text, 30, 70);
+                    update3DTexture();
+                    showMessage('Text added!');
+                }
+             });
+             toolOptionsContainer.addEventListener('change', (e) => {
+                 if (e.target.id === 'image-upload' && e.target.files[0]) {
+                     const reader = new FileReader();
+                     reader.onload = (event) => {
+                         const img = new Image();
+                         img.onload = () => {
+                             const ctx = textureEditorCanvas.getContext('2d');
+                             ctx.drawImage(img, 0, 0, textureEditorCanvas.width, textureEditorCanvas.height);
+                             update3DTexture();
+                             showMessage('Image applied!');
+                         };
+                         img.src = event.target.result;
+                     };
+                     reader.readAsDataURL(e.target.files[0]);
+                 }
+             });
+        }
+        
+        // --- Brush Drawing Logic ---
+        function startDrawing(e) {
+            if (activeTool !== 'brush' || !selectedMaterial) return;
+            isDrawing = true;
+            draw(e);
+        }
+        function stopDrawing() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            const ctx = textureEditorCanvas.getContext('2d');
+            ctx.beginPath();
+            update3DTexture();
+        }
+        function draw(e) {
+            if (!isDrawing) return;
+            const ctx = textureEditorCanvas.getContext('2d');
+            const rect = textureEditorCanvas.getBoundingClientRect();
+            
+            const touch = e.touches ? e.touches[0] : null;
+            const clientX = touch ? touch.clientX : e.clientX;
+            const clientY = touch ? touch.clientY : e.clientY;
+
+            const scaleX = textureEditorCanvas.width / rect.width;
+            const scaleY = textureEditorCanvas.height / rect.height;
+
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+
+            ctx.lineWidth = document.getElementById('brush-size').value;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = document.getElementById('brush-color').value;
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            
+            if (selectedMaterial.map) selectedMaterial.map.needsUpdate = true;
+        }
+
+        // --- Highlighting & UI ---
+        
+        function removeUVRedLine() {
+            if (uvWireframe) {
+                scene.remove(uvWireframe);
+                uvWireframe.geometry.dispose();
+                uvWireframe.material.dispose();
+                uvWireframe = null;
+            }
+        }
+        
+        function highlightTextureUVs(material) {
+            removeUVRedLine();
+            if (!model) return;
+            const group = new THREE.Group();
+            model.traverse(child => {
+                if (child.isMesh) {
+                    const materialsToCheck = Array.isArray(child.material) ? child.material : [child.material];
+                    if (materialsToCheck.some(mat => mat.uuid === material.uuid)) {
+                        const wireframe = new THREE.LineSegments(
+                            new THREE.WireframeGeometry(child.geometry),
+                            new THREE.LineBasicMaterial({ color: 0xff0000, linewidth: 2 })
+                        );
+                        wireframe.applyMatrix4(child.matrixWorld);
+                        group.add(wireframe);
+                    }
+                }
+            });
+            uvWireframe = group;
+            scene.add(uvWireframe);
+        }
+
+        function showMessage(text, isError = false) {
+            messageBox.textContent = text;
+            messageBox.style.backgroundColor = isError ? 'rgba(220, 38, 38, 0.9)' : 'rgba(16, 185, 129, 0.9)';
+            messageBox.style.display = 'block';
+            setTimeout(() => { messageBox.style.display = 'none'; }, 3000);
+        }
+        
+        function takeSnapshot() {
+            try {
+                const link = document.createElement('a');
+                link.href = renderer.domElement.toDataURL('image/png');
+                link.download = `3d-snapshot-${Date.now()}.png`;
+                link.click();
+                showMessage('Snapshot downloaded!');
+            } catch (e) {
+                showMessage('Could not take snapshot.', true);
+            }
+        }
+
+        // --- Sidebar Resizing ---
+        const RESIZE_STEP = 32; // 2rem
+        const MIN_WIDTH = 320; 
+        const MAX_WIDTH = 800;
+
+        function resizeSidebar(amount) {
+            const currentWidth = parseFloat(getComputedStyle(sidebar).width);
+            let newWidth = currentWidth + amount;
+            newWidth = Math.max(MIN_WIDTH, Math.min(newWidth, MAX_WIDTH));
+            
+            sidebar.style.width = `${newWidth}px`;
+            
+            // Allow layout to update, then resize the 3D canvas
+            setTimeout(onWindowResize, 50);
+        }
+
+        // --- Event Listeners ---
+        window.onload = init;
+        glbInput.addEventListener('change', (e) => loadGLBFile(e.target.files[0]));
+        snapshotButton.addEventListener('click', takeSnapshot);
+        resetButton.addEventListener('click', resetScene);
+        spotlightToggle.addEventListener('change', (e) => {
+            cameraSpotlight.intensity = e.target.checked ? 4.0 : 0;
+        });
+
+        Object.keys(toolButtons).forEach(tool => {
+            if(toolButtons[tool]) toolButtons[tool].addEventListener('click', () => setActiveTool(tool));
+        });
+
+        // Resize buttons
+        resizeBiggerBtn.addEventListener('click', () => resizeSidebar(RESIZE_STEP));
+        resizeSmallerBtn.addEventListener('click', () => resizeSidebar(-RESIZE_STEP));
+
+        // Add touch support for drawing on mobile
+        textureEditorCanvas.addEventListener('mousedown', startDrawing);
+        textureEditorCanvas.addEventListener('mouseup', stopDrawing);
+        textureEditorCanvas.addEventListener('mouseout', stopDrawing);
+        textureEditorCanvas.addEventListener('mousemove', draw);
+        textureEditorCanvas.addEventListener('touchstart', startDrawing, { passive: false });
+        textureEditorCanvas.addEventListener('touchend', stopDrawing);
+        textureEditorCanvas.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // prevent scrolling while drawing
+            draw(e);
+        }, { passive: false });
+
+
+    </script>
+</body>
+</html>

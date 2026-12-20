@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Height Map Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4f46e5',
+                        'accent': '#f59e0b',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* Custom styles for the 3D canvas and responsiveness */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            touch-action: none; 
+        }
+        #canvas-container {
+            width: 100%;
+            height: 65vh;
+            background-color: #1f2937;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            margin: 0 auto;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .control-group {
+            @apply flex flex-col sm:flex-row items-start sm:items-center justify-between py-2 border-b border-gray-100;
+        }
+        
+        .color-input {
+            @apply w-10 h-10 p-0 border-0 rounded-md cursor-pointer bg-gray-100;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 flex flex-col items-center min-h-screen">
+
+    <h1 class="text-3xl font-extrabold text-primary mb-2">Image to 3D Extrusion</h1>
+    <p class="text-gray-600 mb-6 text-center">Upload an image (PNG, JPG, SVG) and adjust controls for the desired 3D effect.</p>
+
+    <div class="w-full max-w-4xl mb-6 p-4 bg-white rounded-xl shadow-lg border border-gray-100">
+        <label for="image-input" class="block text-lg font-bold text-gray-800 mb-4">1. Select Image (PNG, JPG, or SVG)</label>
+        <input type="file" id="image-input" accept="image/png, image/jpeg, image/svg+xml" class="w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 p-2.5 focus:outline-none">
+        
+        <div id="image-info" class="mt-4 text-sm text-gray-600 italic hidden">
+            Image loaded. Adjust settings and click **Generate 3D**!
+        </div>
+        <div id="loading-message" class="mt-4 text-center text-accent font-semibold hidden">
+            Processing image and generating 3D mesh...
+        </div>
+        <div id="error-message" class="mt-4 text-center text-red-500 font-semibold hidden">
+            Could not process image data.
+        </div>
+        
+        <label class="block text-lg font-bold text-gray-800 mt-6 mb-2">2. Adjust Geometry</label>
+        
+        <div class="control-group">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Extrusion Height:</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="range" id="extrusion-height-input" min="1" max="50" value="10" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <span id="extrusion-height-value" class="w-10 text-right font-mono text-sm">10</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Model Scale (Smooth Edges):</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="range" id="model-scale-input" min="10" max="100" value="60" step="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <span id="model-scale-value" class="w-10 text-right font-mono text-sm">60</span>
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Mesh Resolution (Detail):</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="range" id="resolution-input" min="64" max="512" value="256" step="64" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <span id="resolution-value" class="w-10 text-right font-mono text-sm">256</span>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Smoothness (Blur):</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="range" id="smoothness-input" min="0" max="5" value="0" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <span id="smoothness-value" class="w-10 text-right font-mono text-sm">0</span>
+            </div>
+        </div>
+        
+        <div class="control-group border-b-0">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Base Thickness:</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="range" id="thickness-input" min="0" max="30" value="0" step="1" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <span id="thickness-value" class="w-10 text-right font-mono text-sm">0</span>
+            </div>
+        </div>
+        <div class="flex justify-end -mt-1">
+             <span class="text-xs text-gray-500 w-full sm:w-2/3 text-left sm:text-right">Set to 0 for a flat plane. A value > 0 creates a solid base.</span>
+        </div>
+        
+        <label class="block text-lg font-bold text-gray-800 mt-6 mb-2">3. Adjust Material</label>
+        
+        <div class="control-group border-b-0">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Color Mode:</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-4">
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="color-mode" value="texture" checked class="form-radio text-primary focus:ring-primary">
+                    <span class="text-sm">Original Texture</span>
+                </label>
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="color-mode" value="solid" class="form-radio text-primary focus:ring-primary">
+                    <span class="text-sm">Solid Color</span>
+                </label>
+                <label class="flex items-center space-x-1 cursor-pointer">
+                    <input type="radio" name="color-mode" value="gradient" class="form-radio text-primary focus:ring-primary">
+                    <span class="text-sm">Gradient</span>
+                </label>
+            </div>
+        </div>
+
+        <div id="solid-color-controls" class="control-group hidden">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Solid Color:</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <input type="color" id="solid-color-input" value="#4f46e5" class="color-input">
+            </div>
+        </div>
+        
+        <div id="gradient-color-controls" class="control-group hidden">
+            <span class="font-medium text-gray-700 w-full sm:w-1/3">Gradient Colors:</span>
+            <div class="w-full sm:w-2/3 flex items-center space-x-2">
+                <span class="text-sm">Low:</span>
+                <input type="color" id="gradient-color-1-input" value="#1f2937" class="color-input">
+                <span class="text-sm">High:</span>
+                <input type="color" id="gradient-color-2-input" value="#f59e0b" class="color-input">
+            </div>
+        </div>
+        
+        <button id="generate-button" class="w-full mt-6 px-4 py-2 bg-primary text-white font-bold rounded-lg shadow-md hover:bg-indigo-600 transition duration-150 disabled:bg-gray-400" disabled>
+            Generate 3D Model
+        </button>
+    </div>
+
+    <div id="canvas-container" class="w-full max-w-4xl">
+        </div>
+
+    <div class="mt-4 text-sm text-gray-500 text-center w-full max-w-lg">
+        <p>Use your mouse (click and drag) or touch (swipe) to **rotate** the model after it loads.</p>
+    </div>
+
+<script>
+    // Global Three.js variables
+    let scene, camera, renderer, controls;
+    let container = document.getElementById('canvas-container');
+    let mesh = null;
+    let lastImageDataURL = null; // Store the last loaded image data
+
+    // DOM Elements
+    const inputImage = document.getElementById('image-input');
+    const inputExtrusion = document.getElementById('extrusion-height-input');
+    const valueExtrusion = document.getElementById('extrusion-height-value');
+    const inputResolution = document.getElementById('resolution-input');
+    const valueResolution = document.getElementById('resolution-value');
+    const inputScale = document.getElementById('model-scale-input');
+    const valueScale = document.getElementById('model-scale-value');
+    const inputThickness = document.getElementById('thickness-input');
+    const valueThickness = document.getElementById('thickness-value');
+    // NEW: Smoothness DOM elements
+    const inputSmoothness = document.getElementById('smoothness-input');
+    const valueSmoothness = document.getElementById('smoothness-value');
+    
+    const generateButton = document.getElementById('generate-button');
+    const imageInfo = document.getElementById('image-info');
+    const loadingMessage = document.getElementById('loading-message');
+    const errorMessage = document.getElementById('error-message');
+
+    // DOM Elements for Color
+    const colorModeRadios = document.querySelectorAll('input[name="color-mode"]');
+    const solidColorControls = document.getElementById('solid-color-controls');
+    const solidColorInput = document.getElementById('solid-color-input');
+    const gradientColorControls = document.getElementById('gradient-color-controls');
+    const gradientColor1Input = document.getElementById('gradient-color-1-input');
+    const gradientColor2Input = document.getElementById('gradient-color-2-input');
+
+    // --- Core Three.js Functions ---
+    // (initThreeJS, createPlaceholder, onWindowResize, animate)
+    
+    function initThreeJS() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1f2937); // Dark background
+        camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 50, 70);
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        directionalLight.position.set(200, 300, 200);
+        scene.add(directionalLight);
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.minDistance = 20;
+        controls.maxDistance = 150;
+        controls.target.set(0, 0, 0);
+        createPlaceholder(parseInt(inputScale.value));
+        window.addEventListener('resize', onWindowResize, false);
+        animate();
+    }
+
+    function createPlaceholder(size) {
+        if (mesh) {
+            scene.remove(mesh);
+            if (mesh.geometry) mesh.geometry.dispose();
+            if (mesh.material) mesh.material.dispose();
+        }
+        const geometry = new THREE.PlaneGeometry(size, size);
+        const material = new THREE.MeshPhongMaterial({ color: 0x4b5563, side: THREE.DoubleSide });
+        mesh = new THREE.Mesh(geometry, material);
+        mesh.rotation.x = -Math.PI / 2;
+        scene.add(mesh);
+    }
+
+    function onWindowResize() {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update(); 
+        if (mesh && mesh.rotation) {
+             if (!controls.mouseButtons.LEFT && !controls.touches.ONE) {
+                mesh.rotation.z += 0.0005; // Slower, subtle rotation
+             }
+        }
+        renderer.render(scene, camera);
+    }
+    
+    // --- Generation Logic ---
+
+    // NEW: Helper function to apply a box blur to the height data
+    /**
+     * Applies a simple box blur to a 1D height data array.
+     * @param {Float32Array} data - The 1D height data (brightness values).
+     * @param {number} width - The width (and height) of the data grid.
+     * @param {number} passes - The number of blur passes to apply.
+     * @returns {Float32Array} The blurred height data.
+     */
+    function applySmooth(data, width, passes) {
+        if (passes <= 0) return data;
+
+        let dataIn = data;
+        let dataOut = new Float32Array(width * width);
+        
+        for (let p = 0; p < passes; p++) {
+            for (let y = 0; y < width; y++) {
+                for (let x = 0; x < width; x++) {
+                    
+                    let total = 0;
+                    let count = 0;
+                    
+                    // 3x3 kernel
+                    for (let ky = -1; ky <= 1; ky++) {
+                        for (let kx = -1; kx <= 1; kx++) {
+                            const nx = x + kx;
+                            const ny = y + ky;
+                            
+                            // Clamp to edges
+                            const clampX = Math.max(0, Math.min(nx, width - 1));
+                            const clampY = Math.max(0, Math.min(ny, width - 1));
+                            
+                            total += dataIn[clampY * width + clampX];
+                            count++;
+                        }
+                    }
+                    dataOut[y * width + x] = total / count;
+                }
+            }
+            // Swap buffers for next pass
+            [dataIn, dataOut] = [dataOut, dataIn];
+        }
+        
+        return dataIn; // This will be the result of the last pass
+    }
+
+
+    /**
+     * MODIFIED: Processes image, applies smoothing, and generates the 3D height map.
+     */
+    function generate3D(imageUrl) {
+        if (!imageUrl) {
+            errorMessage.textContent = 'Please select an image first.';
+            errorMessage.classList.remove('hidden');
+            return;
+        }
+
+        // Get all settings from UI
+        const meshResolution = parseInt(inputResolution.value);
+        const extrusionHeight = parseInt(inputExtrusion.value);
+        const modelScale = parseInt(inputScale.value);
+        const baseThickness = parseInt(inputThickness.value);
+        const smoothnessPasses = parseInt(inputSmoothness.value); // NEW
+        
+        // Get color settings
+        const colorMode = document.querySelector('input[name="color-mode"]:checked').value;
+        const solidColor = solidColorInput.value;
+        const gradientColor1 = new THREE.Color(gradientColor1Input.value);
+        const gradientColor2 = new THREE.Color(gradientColor2Input.value);
+
+        loadingMessage.classList.remove('hidden');
+        errorMessage.classList.add('hidden');
+
+        // Remove old mesh
+        if (mesh) {
+            scene.remove(mesh);
+            if (mesh.geometry) mesh.geometry.dispose();
+            if (mesh.material) mesh.material.dispose();
+        }
+
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+            try {
+                // 1. Read pixel data from a temporary canvas
+                const canvas2D = document.createElement('canvas');
+                const context2D = canvas2D.getContext('2d');
+                
+                canvas2D.width = meshResolution;
+                canvas2D.height = meshResolution;
+
+                // --- MODIFIED: SVG FIX ---
+                // Fill canvas with white first. This ensures transparent areas in SVGs
+                // are treated as "high" (255) instead of "low" (0).
+                context2D.fillStyle = 'white';
+                context2D.fillRect(0, 0, meshResolution, meshResolution);
+                // --- END MODIFICATION ---
+                
+                context2D.drawImage(img, 0, 0, meshResolution, meshResolution);
+                const imageData = context2D.getImageData(0, 0, meshResolution, meshResolution);
+
+                // --- NEW: Process height data ---
+                // Create 1D height data array from brightness
+                let heightData = new Float32Array(meshResolution * meshResolution);
+                for (let i = 0, j = 0; i < heightData.length; i++, j += 4) {
+                    const r = imageData.data[j];
+                    const g = imageData.data[j + 1];
+                    const b = imageData.data[j + 2];
+                    heightData[i] = (r + g + b) / 3; // Brightness
+                }
+                
+                // Apply smoothing if requested
+                if (smoothnessPasses > 0) {
+                    heightData = applySmooth(heightData, meshResolution, smoothnessPasses);
+                }
+                // --- END NEW SECTION ---
+
+                // 2. Create Geometry based on thickness
+                let geometry;
+
+                if (baseThickness <= 0) {
+                    // --- PlaneGeometry logic (flat plane) ---
+                    geometry = new THREE.PlaneGeometry(modelScale, modelScale, meshResolution - 1, meshResolution - 1);
+                    const positionAttribute = geometry.attributes.position;
+                    const colors = new Float32Array(positionAttribute.count * 3);
+                    const color = new THREE.Color();
+                    
+                    // MODIFIED: Read from pre-processed heightData
+                    for (let i = 0; i < positionAttribute.count; i++) {
+                        const brightness = heightData[i]; 
+                        const t = brightness / 255; // Normalized height (0.0 to 1.0)
+                        
+                        // Set Z position (extrusion)
+                        const z = t * extrusionHeight;
+                        positionAttribute.setZ(i, z);
+
+                        // Set vertex color (for gradient mode)
+                        color.lerpColors(gradientColor1, gradientColor2, t);
+                        colors.set([color.r, color.g, color.b], i * 3);
+                    }
+                    positionAttribute.needsUpdate = true;
+                    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                    
+                } else {
+                    // --- BoxGeometry logic (solid base) ---
+                    geometry = new THREE.BoxGeometry(modelScale, modelScale, baseThickness, meshResolution - 1, meshResolution - 1, 1);
+                    
+                    const positionAttribute = geometry.attributes.position;
+                    const uvAttribute = geometry.attributes.uv;
+                    const colors = new Float32Array(positionAttribute.count * 3);
+                    
+                    const baseTopZ = baseThickness / 2; // Original Z pos of top face
+                    const vertex = new THREE.Vector3();
+                    const color = new THREE.Color();
+                    const uv = new THREE.Vector2();
+
+                    // MODIFIED: Read from pre-processed heightData
+                    for (let i = 0; i < positionAttribute.count; i++) {
+                        vertex.fromBufferAttribute(positionAttribute, i);
+                        let t = 0; // Normalized brightness
+                        
+                        // Check if vertex is on the top face
+                        if (vertex.z > 0) { 
+                            uv.fromBufferAttribute(uvAttribute, i);
+                            
+                            // Map UV to pixel data index
+                            const pixelX = Math.floor(uv.x * (meshResolution - 1));
+                            const pixelY = Math.floor((1.0 - uv.y) * (meshResolution - 1)); // Invert Y
+                            const index = pixelY * meshResolution + pixelX;
+
+                            // Read from pre-processed height data
+                            const brightness = heightData[index];
+                            t = brightness / 255;
+                            
+                            const z_extrusion = t * extrusionHeight;
+                            positionAttribute.setZ(i, baseTopZ + z_extrusion);
+                        }
+                        
+                        // Set vertex color
+                        color.lerpColors(gradientColor1, gradientColor2, t);
+                        colors.set([color.r, color.g, color.b], i * 3);
+                    }
+                    
+                    positionAttribute.needsUpdate = true;
+                    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+                }
+                
+                // 3. Compute normals for shading
+                geometry.computeVertexNormals();
+                
+                // 4. Create Material based on selected mode
+                let material;
+                
+                if (colorMode === 'texture') {
+                    const textureLoader = new THREE.TextureLoader();
+                    const texture = textureLoader.load(imageUrl, () => {
+                         loadingMessage.classList.add('hidden');
+                    });
+                    
+                    material = new THREE.MeshPhongMaterial({
+                        map: texture,
+                        side: THREE.DoubleSide
+                    });
+
+                } else if (colorMode === 'solid') {
+                    material = new THREE.MeshPhongMaterial({
+                        color: solidColor,
+                        side: THREE.DoubleSide
+                    });
+                    loadingMessage.classList.add('hidden');
+
+                } else { // 'gradient'
+                    material = new THREE.MeshPhongMaterial({
+                        vertexColors: true,
+                        side: THREE.DoubleSide
+                    });
+                    loadingMessage.classList.add('hidden');
+                }
+
+                // 5. Create Mesh and add to Scene
+                mesh = new THREE.Mesh(geometry, material);
+                mesh.rotation.x = -Math.PI / 2; // Rotate to make it "stand up"
+                scene.add(mesh);
+
+            } catch (error) {
+                console.error("Error generating 3D model:", error);
+                loadingMessage.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = 'Error processing image: ' + error.message;
+            }
+        };
+        img.onerror = () => {
+             loadingMessage.classList.add('hidden');
+             errorMessage.classList.remove('hidden');
+             errorMessage.textContent = 'Failed to load image from URL.';
+        };
+        img.src = imageUrl;
+    }
+
+    // --- Event Listeners and Setup ---
+    
+    // Function to update the number display next to the slider
+    function updateValueDisplay(input, output) {
+        output.textContent = input.value;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        initThreeJS();
+
+        // 1. File Input Listener
+        inputImage.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                lastImageDataURL = e.target.result;
+                generateButton.disabled = false;
+                imageInfo.classList.remove('hidden');
+                generate3D(lastImageDataURL); 
+            };
+            reader.onerror = (e) => {
+                console.error("FileReader error:", e);
+                lastImageDataURL = null;
+                generateButton.disabled = true;
+                errorMessage.classList.remove('hidden');
+                errorMessage.textContent = 'File reading failed.';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // 2. Control Listeners
+        inputExtrusion.addEventListener('input', () => updateValueDisplay(inputExtrusion, valueExtrusion));
+        inputResolution.addEventListener('input', () => updateValueDisplay(inputResolution, valueResolution));
+        inputScale.addEventListener('input', () => updateValueDisplay(inputScale, valueScale));
+        inputThickness.addEventListener('input', () => updateValueDisplay(inputThickness, valueThickness));
+        // NEW: Smoothness listener
+        inputSmoothness.addEventListener('input', () => updateValueDisplay(inputSmoothness, valueSmoothness));
+
+        // 3. Generate Button Listener
+        generateButton.addEventListener('click', () => {
+            if (lastImageDataURL) {
+                generate3D(lastImageDataURL);
+            } else {
+                errorMessage.textContent = 'Please select an image before generating.';
+                errorMessage.classList.remove('hidden');
+            }
+        });
+
+        // 4. Color Mode Radio Button Listeners
+        colorModeRadios.forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const mode = e.target.value;
+                solidColorControls.classList.toggle('hidden', mode !== 'solid');
+                gradientColorControls.classList.toggle('hidden', mode !== 'gradient');
+            });
+        });
+    });
+
+</script>
+</body>
+</html>

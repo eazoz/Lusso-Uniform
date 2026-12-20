@@ -1,0 +1,3246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="generator" content="pdf2htmlEX" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lusso Uniform Quotation</title>
+    <!-- Google Fonts - Inter (as TikTok Sans is not publicly available, Inter is a good fallback) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- React Libraries (development versions, for simplicity) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel for JSX transformation in the browser (for development only) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- html2canvas for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        /* General Body and App Wrapper Styles */
+        body {
+            font-family: 'Inter', sans-serif; /* Using Inter as a fallback for TikTok Sans */
+            margin: 0;
+            padding: 0;
+            background-color: #f5f5f5; /* Light gray background */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            box-sizing: border-box;
+            color: #333; /* Default text color */
+        }
+        #app-wrapper {
+            display: flex;
+            width: 100%;
+            max-width: 1280px; /* Max width from provided SVG */
+            height: 100vh; /* Make app-wrapper take full viewport height */
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1); /* Soft black shadow */
+            border-radius: 12px;
+            overflow: hidden; /* Ensures rounded corners are respected and manages internal scrolling */
+        }
+
+        /* Side Menu Styles (Left Sidebar) */
+        .side-menu {
+            width: 187px; /* Fixed width from provided SVG */
+            background: linear-gradient(to bottom, #317bff 25%, #288cff 90%); /* Gradient from provided SVG */
+            color: white;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            flex-shrink: 0; /* Prevent shrinking */
+            overflow-y: auto; /* Allow sidebar to scroll if content overflows */
+        }
+        .side-menu label {
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: block;
+            color: #e0e0e0; /* Lighter text for labels */
+            font-size: 0.9em;
+        }
+        .side-menu input[type="text"],
+        .side-menu input[type="date"],
+        .side-menu select {
+            width: calc(100% - 20px); /* Adjust for padding */
+            padding: 8px;
+            border: 1px solid #5c6bc0; /* Slightly darker blue border */
+            border-radius: 6px;
+            font-size: 0.9em;
+            background-color: rgba(255, 255, 255, 0.2); /* Semi-transparent white for inputs */
+            color: white; /* Default text color for inputs in sidebar */
+            margin-bottom: 15px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+        /* Specific style for language select options */
+        .side-menu select {
+            color: #e0e0e0; /* Light gray for selected text in dropdown */
+        }
+        .side-menu select option {
+            background-color: #317bff; /* Background of options in dropdown */
+            color: #e0e0e0; /* Light gray for options text */
+        }
+
+        /* Placeholder text style */
+        .side-menu input::placeholder,
+        .product-table input::placeholder,
+        .product-table textarea::placeholder,
+        .notes-section textarea::placeholder {
+            color: #b0b0b0; /* Lighter placeholder text */
+            font-size: 1.1em; /* Slightly larger placeholder font size */
+        }
+
+        .side-menu input:focus,
+        .side-menu select:focus {
+            outline: none;
+            border-color: #8c9eff; /* Lighter blue on focus */
+            box-shadow: 0 0 0 0.2rem rgba(140,158,255,0.25);
+        }
+        .side-menu .menu-item-group {
+            margin-bottom: 20px;
+        }
+        .side-menu .logo-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .side-menu .logo-container svg {
+            width: 100px; /* Adjust size as needed */
+            height: auto;
+            /* fill: white; /* Logo color in sidebar - now controlled by prop */ */
+        }
+        .side-menu .whatsapp-button {
+            background-color: #25D366; /* WhatsApp green */
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-top: 20px; /* Space from other inputs */
+        }
+        .side-menu .whatsapp-button:hover {
+            background-color: #1DA851; /* Darker green on hover */
+            transform: translateY(-2px);
+        }
+        .side-menu .whatsapp-button svg {
+            fill: white;
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Zoom Controls in Side Menu */
+        .zoom-controls, .font-size-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .zoom-controls button, .font-size-controls button {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            font-size: 1.4em;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+        .zoom-controls button:hover, .font-size-controls button:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+            transform: scale(1.05);
+        }
+        .zoom-controls span, .font-size-controls span {
+            color: white;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+
+        /* Main Content Container */
+        .container {
+            flex-grow: 1; /* Allows main content to take available space */
+            background-color: #ffffff;
+            padding: 30px;
+            overflow: auto; /* Allow both horizontal and vertical scrollbars */
+            border-radius: 0;
+            transform-origin: top left; /* Important for consistent zooming */
+            transition: transform 0.2s ease-out; /* Smooth zoom transition */
+        }
+
+        /* Header Section */
+        .header-section {
+            display: flex;
+            flex-direction: column; /* Stack logo, client name, date */
+            align-items: center;
+            margin-bottom: 30px;
+            position: relative; /* For the blue stripe */
+            padding-bottom: 10px; /* Space for the stripe */
+        }
+        .header-section::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px; /* Blue stripe height */
+            background-color: #317bff; /* Blue stripe color */
+            border-radius: 2px;
+        }
+        .header-section .main-logo-container {
+            margin-bottom: 15px;
+        }
+        .header-section .main-logo-container svg {
+            width: 150px; /* Larger logo in main content */
+            height: auto;
+            /* fill: #333; /* Dark color for main logo - now controlled by prop */ */
+        }
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 20px;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #555;
+            flex-wrap: wrap; /* Allow items to wrap on smaller screens */
+        }
+        .header-info .info-item {
+            display: flex;
+            gap: 5px;
+            margin-right: 20px; /* Space between items */
+            margin-bottom: 10px; /* Space for wrapped items */
+        }
+        .header-info .info-item:last-child {
+            margin-right: 0;
+        }
+        .header-info .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+        .header-info .info-value {
+            font-weight: 700;
+            color: #333;
+            white-space: normal; /* Allow text to wrap */
+            word-break: break-word; /* Break long words if necessary */
+        }
+
+        h1 {
+            text-align: center;
+            color: #333; /* Dark gray for heading */
+            margin: 0;
+            font-size: 2.2em;
+            font-weight: 700;
+            flex-grow: 1; /* Allow heading to take available space */
+            width: 100%; /* Ensure heading takes full width */
+        }
+
+        /* Table specific styles */
+        .product-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 25px;
+            min-width: 2220px; /* Minimum width for the table (9 columns * 240px + 60px remove) */
+        }
+        .product-table th,
+        .product-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0; /* Light gray border */
+            text-align: left;
+            vertical-align: top;
+            color: #333;
+        }
+        .product-table th {
+            background-color: #f2f2f2; /* Light gray header background from SVG */
+            color: #333;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border-radius: 4.54px; /* Rounded corners from SVG */
+            cursor: grab; /* Indicate draggable columns */
+            transition: background-color 0.2s ease;
+        }
+        .product-table th.fixed-column { /* Style for non-draggable columns */
+            cursor: default;
+        }
+        .product-table th.dragging {
+            opacity: 0.5;
+            border: 2px dashed #317bff;
+            background-color: #e8f0fe;
+            cursor: grabbing;
+        }
+        .product-table th.drag-over {
+            background-color: #e6ffe6; /* Light green highlight for drag over */
+            border: 1px solid #25D366; /* Green border */
+        }
+
+        /* Styles for draggable rows */
+        .product-table tr.draggable-row {
+            cursor: grab; /* Four-way arrow cursor */
+            transition: background-color 0.2s ease;
+        }
+        .product-table tr.draggable-row.dragging {
+            opacity: 0.5;
+            border: 2px dashed #317bff;
+            background-color: #e8f0fe;
+            cursor: grabbing;
+        }
+        .product-table tr.draggable-row.drag-over {
+            background-color: #e6ffe6; /* Light green highlight for drag over */
+            border: 1px solid #25D366; /* Green border */
+        }
+
+        .product-table tbody tr:hover {
+            background-color: #f0f0f0; /* Lighter gray hover effect */
+        }
+        /* Input type text in sidebar, not in table */
+        .side-menu input[type="text"],
+        .unit-price-input-group input[type="number"],
+        .product-table input[type="number"] { /* Added this for quantity input */
+            width: 240px; /* Fixed width */
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+            background-color: #f8f8f8;
+            color: #333;
+            cursor: pointer; /* Indicate clickability for modal */
+            height: 48px; /* Changed from 240px to a more reasonable height */
+            white-space: normal; /* Allow text to wrap for inputs */
+            word-break: break-word; /* Break long words if necessary for inputs */
+        }
+
+        /* Specific styles for textareas in product table and notes section */
+        .product-table textarea {
+            width: 240px; /* Fixed width for textareas */
+            min-height: 150px; /* Increased from 120px */
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+            background-color: #f8f8f8;
+            color: #333;
+            cursor: pointer; /* Indicate clickability for modal */
+            resize: vertical; /* Allow vertical resizing by user */
+            white-space: pre-wrap; /* Preserve whitespace and wrap text */
+            word-wrap: break-word; /* Break long words */
+            overflow: auto; /* Show scrollbar if content overflows */
+        }
+        .notes-section textarea {
+            width: 960px; /* User requested width */
+            min-height: 80px; /* Increased from 40px */
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+            background-color: #f8f8f8;
+            color: #333;
+            cursor: pointer; /* Indicate clickability for modal */
+            resize: vertical; /* Allow vertical resizing by user */
+            white-space: pre-wrap; /* Preserve whitespace and wrap text */
+            word-wrap: break-word; /* Break long words */
+            overflow: auto; /* Show scrollbar if content overflows */
+        }
+
+        /* Focused state for input fields */
+        .product-table input.focused,
+        .product-table textarea.focused,
+        .unit-price-input-group input[type="number"].focused {
+            background-color: #e8f0fe; /* Very light blue */
+            border-color: #317bff; /* Blue border */
+            box-shadow: 0 0 0 0.15rem rgba(49, 123, 255, 0.25); /* Subtle blue shadow */
+        }
+
+        /* Style for currency symbol and input in Unit Price column */
+        .unit-price-input-group {
+            display: flex;
+            align-items: center;
+            gap: 5px; /* Space between symbol and input */
+        }
+        .unit-price-input-group input[type="number"] { /* Specific style for number inputs */
+            flex-grow: 1; /* Allow input to take remaining space */
+            width: auto; /* Override 100% width from general input style */
+        }
+        .unit-price-input-group .currency-symbol {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .product-table .total-price-display {
+            background-color: #e0e0e0; /* Slightly darker gray for display */
+            text-align: right;
+            font-weight: bold;
+            padding: 12px; /* Adjusted padding to match inputs */
+            border-radius: 4px;
+            color: #333;
+            width: 240px; /* Set fixed width */
+            height: 48px; /* Changed from 240px to a more reasonable height */
+            display: flex; /* Use flexbox for vertical alignment */
+            align-items: center; /* Vertically center content */
+            justify-content: flex-end; /* Align content to the right */
+            box-sizing: border-box; /* Include padding in width/height */
+        }
+        .product-table .remove-button-cell {
+            text-align: center;
+            width: 60px; /* Give a fixed width for the remove button column */
+        }
+        .product-table .remove-button {
+            background-color: #b3b3b3; /* Gray color from provided SVG */
+            color: white;
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: background-color 0.2s ease;
+        }
+        .product-table .remove-button:hover {
+            background-color: #888; /* Darker gray on hover */
+        }
+
+        .download-buttons-container {
+            display: flex;
+            justify-content: center; /* Center buttons */
+            margin-top: 15px;
+            margin-bottom: 25px;
+            gap: 15px; /* Space between buttons */
+            flex-wrap: wrap; /* Allow buttons to wrap on smaller screens */
+        }
+        .action-button { /* General style for action buttons in main content */
+            background-color: #317bff; /* Blue color for buttons from SVG */
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .action-button:hover {
+            background-color: #288cff; /* Darker blue on hover */
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .action-button svg {
+            fill: white;
+            width: 20px;
+            height: 20px;
+        }
+        /* Style for the new standalone add break button */
+        .add-break-standalone-button {
+            background-color: #4CAF50; /* Green color for break button */
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background-color 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-top: 20px; /* Add margin to separate from other inputs */
+            margin-bottom: 20px; /* Add margin to separate from notes section */
+        }
+        .add-break-standalone-button:hover {
+            background-color: #388E3C; /* Darker green on hover */
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .add-break-standalone-button svg {
+            fill: white;
+            width: 20px;
+            height: 20px;
+        }
+
+
+        /* Notes Section */
+        .notes-section {
+            margin-top: 30px;
+            border-top: 2px solid #e0e0e0;
+            padding-top: 20px;
+            background-color: #fdfdfd;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: inset 0 1px 5px rgba(0,0,0,0.05);
+            color: #333;
+        }
+        .notes-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.6em;
+        }
+        .notes-section .note-item {
+            display: flex;
+            align-items: flex-start; /* Align items to the top for multi-line textareas */
+            margin-bottom: 10px;
+            gap: 10px;
+            cursor: grab; /* Make note items draggable */
+            transition: background-color 0.2s ease;
+        }
+        .notes-section .note-item.dragging {
+            opacity: 0.5;
+            border: 2px dashed #317bff;
+            background-color: #e8f0fe;
+            cursor: grabbing;
+        }
+        .notes-section .note-item.drag-over {
+            background-color: #e6ffe6; /* Light green highlight for drag over */
+            border: 1px solid #25D366; /* Green border */
+        }
+        .notes-section .remove-note-button {
+            background-color: #dc3545; /* Red color for remove */
+            color: white;
+            width: 30px; /* Make it circular */
+            height: 30px; /* Make it circular */
+            border: none;
+            border-radius: 50%; /* Circular shape */
+            cursor: pointer;
+            font-size: 1.2em; /* Size of the 'X' */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            flex-shrink: 0; /* Prevent button from shrinking */
+            align-self: center; /* Center button vertically within the flex container */
+        }
+        .notes-section .remove-note-button:hover {
+            background-color: #c82333; /* Darker red on hover */
+            transform: scale(1.1);
+        }
+        .notes-section .remove-note-button svg {
+            fill: white;
+            width: 18px; /* Size of the cross icon */
+            height: 18px;
+        }
+        .notes-section .add-note-button-container {
+            text-align: right;
+            margin-top: 15px;
+        }
+        .notes-section .add-note-button {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 60px; /* Smaller button for notes section */
+            height: 60px;
+            border: 2px dashed #b3b3b3;
+            border-radius: 8px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+            background-color: #f8f8f8;
+            color: #b3b3b3;
+            font-weight: 600;
+            font-size: 0.9em;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .notes-section .add-note-button:hover {
+            border-color: #888;
+            background-color: #e0e0e0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .notes-section .add-note-button .plus-icon-small {
+            font-size: 2em; /* Smaller plus icon for notes button */
+            color: #b3b3b3;
+            transition: color 0.2s ease;
+            line-height: 1;
+        }
+        .notes-section .add-note-button:hover .plus-icon-small {
+            color: #888;
+        }
+
+
+        /* Styles for image upload */
+        .image-upload-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 240px; /* Match image preview size */
+            height: 240px; /* Match image preview size */
+            border: 1px dashed #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+            overflow: hidden; /* Hide overflow of image */
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            background-color: #f8f8f8;
+        }
+
+        .image-upload-wrapper:hover {
+            border-color: #317bff; /* Blue border on hover */
+            background-color: #e8eaf6; /* Lighter blue background on hover */
+        }
+
+        .image-upload-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2; /* Ensure it's clickable */
+        }
+
+        .image-upload-wrapper .plus-icon {
+            font-size: 2em;
+            color: #999;
+            transition: color 0.2s ease;
+            z-index: 1;
+        }
+
+        .image-upload-wrapper:hover .plus-icon {
+            color: #317bff; /* Blue plus icon on hover */
+        }
+
+        .image-upload-wrapper .image-preview {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 4px;
+            z-index: 1;
+        }
+
+        .image-upload-wrapper .tooltip-text {
+            visibility: hidden;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px 8px;
+            position: absolute;
+            z-index: 3;
+            bottom: 105%; /* Position above the plus icon */
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: nowrap;
+            font-size: 0.8em;
+        }
+
+        .image-upload-wrapper:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* New style for the "Add New Product" button in the table */
+        .add-product-table-button-cell {
+            padding: 20px; /* Add some padding */
+            vertical-align: middle; /* Center vertically */
+            display: flex; /* Use flexbox to arrange buttons */
+            justify-content: flex-start; /* Align buttons to the start */
+            align-items: center; /* Vertically align buttons */
+            gap: 15px; /* Space between buttons */
+        }
+
+        .add-product-table-button,
+        .add-break-button { /* Apply similar styles to both buttons */
+            position: relative;
+            display: inline-flex; /* Use inline-flex to center content */
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 60px; /* Changed from 240px to 60px (1/4 scale) */
+            height: 60px; /* Changed from 240px to 60px (1/4 scale) */
+            border: 2px dashed #b3b3b3; /* Gray dashed border */
+            border-radius: 8px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+            background-color: #f8f8f8;
+            color: #b3b3b3;
+            font-weight: 600;
+            font-size: 1em;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .add-product-table-button:hover,
+        .add-break-button:hover {
+            border-color: #888;
+            background-color: #e0e0e0;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .add-product-table-button .plus-icon-large,
+        .add-break-button svg { /* Style for icons within buttons */
+            font-size: 2em; /* Adjusted for smaller button */
+            color: #b3b3b3;
+            transition: color 0.2s ease;
+            line-height: 1;
+        }
+
+        .add-product-table-button:hover .plus-icon-large,
+        .add-break-button:hover svg {
+            color: #888;
+        }
+
+        /* Style for the "Add New Product" text below the plus icon */
+        .add-product-table-button .add-product-text,
+        .add-break-button .add-break-text { /* Apply to both texts */
+            display: block; /* Make it a block element to take full width */
+            font-size: 0.8em; /* Adjusted for smaller button */
+            margin-top: 2px; /* Space between plus icon and text */
+            color: #555; /* Darker color for better readability */
+            font-weight: 500;
+            line-height: 1.2; /* Adjust line height */
+        }
+
+        /* Styling for the image remove button */
+        .image-remove-button {
+            background-color: #dc3545; /* Red color for remove */
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.75em;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            margin-top: 5px; /* Space between image and button */
+            display: block; /* Make it a block element to center it */
+            width: fit-content; /* Fit content */
+            margin-left: auto; /* Center horizontally */
+            margin-right: auto; /* Center horizontally */
+        }
+
+        .image-remove-button:hover {
+            background-color: #c82333; /* Darker red on hover */
+        }
+
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            animation: fadeIn 0.3s ease-out;
+            border: 1px solid #ddd;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.5em;
+            text-align: center;
+        }
+
+        .modal-content textarea {
+            width: calc(100% - 20px);
+            min-height: 150px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.1em;
+            resize: vertical;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+            white-space: pre-wrap; /* Ensure wrapping in modal */
+            word-wrap: break-word; /* Ensure wrapping in modal */
+            overflow: auto; /* Ensure scrollbar in modal */
+        }
+        .modal-content input[type="text"] {
+            width: calc(100% - 20px);
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .modal-actions button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .modal-actions .save-button {
+            background-color: #317bff;
+            color: white;
+        }
+
+        .modal-actions .save-button:hover {
+            background-color: #288cff;
+            transform: translateY(-1px);
+        }
+
+        .modal-actions .cancel-button {
+            background-color: #e0e0e0;
+            color: #333;
+        }
+
+        .modal-actions .cancel-button:hover {
+            background-color: #ccc;
+            transform: translateY(-1px);
+        }
+
+        .char-counter {
+            font-size: 0.85em;
+            color: #666;
+            text-align: right;
+            margin-top: 5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* New Alert Modal Styles */
+        .alert-modal-content {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            animation: fadeIn 0.3s ease-out;
+            border: 1px solid #ccc;
+        }
+
+        .alert-modal-content h3 {
+            color: #317bff;
+            margin-bottom: 15px;
+            font-size: 1.6em;
+        }
+
+        .alert-modal-content p {
+            color: #555;
+            font-size: 1.1em;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .alert-modal-content .alert-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .alert-modal-content button {
+            background-color: #317bff;
+            color: white;
+            padding: 10px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .alert-modal-content button:hover {
+            background-color: #288cff;
+            transform: translateY(-1px);
+        }
+
+        /* Styles for dynamic header info fields in sidebar */
+        .side-menu .header-info-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .side-menu .header-info-field input {
+            flex-grow: 1;
+            margin-bottom: 0; /* Override default margin-bottom */
+        }
+        .side-menu .header-info-field .remove-field-button {
+            background-color: rgba(255, 0, 0, 0.6);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 8px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background-color 0.2s ease;
+        }
+        .side-menu .header-info-field .remove-field-button:hover {
+            background-color: rgba(255, 0, 0, 0.8);
+        }
+        .side-menu .add-info-field-button {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background-color 0.2s ease;
+            margin-top: 10px;
+            width: 100%;
+            text-align: center;
+        }
+        .side-menu .add-info-field-button:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        .side-menu .header-info-group {
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        /* Styles for dynamic product columns in sidebar */
+        .side-menu .product-column-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            transition: background-color 0.2s ease;
+            cursor: grab; /* Indicate draggable columns in sidebar */
+        }
+        .side-menu .product-column-field.fixed-column {
+            cursor: default; /* Not draggable */
+        }
+        .side-menu .product-column-field.dragging {
+            opacity: 0.5;
+            border: 2px dashed #317bff;
+            background-color: rgba(255, 255, 255, 0.3);
+            cursor: grabbing;
+        }
+        .side-menu .product-column-field.drag-over {
+            background-color: rgba(76, 175, 80, 0.3); /* Light green for drag over */
+            border: 1px solid #4CAF50;
+        }
+
+        .side-menu .product-column-field .column-label-display {
+            flex-grow: 1;
+            color: #e0e0e0;
+            font-size: 0.9em;
+            padding: 8px;
+            border: 1px solid transparent; /* To match input styling */
+            border-radius: 6px;
+            background-color: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            word-break: break-all; /* Ensure long labels wrap */
+        }
+        .side-menu .product-column-field.fixed-column .column-label-display {
+            cursor: default; /* Not clickable for editing */
+        }
+        .side-menu .product-column-field .column-label-display:hover {
+            background-color: rgba(255, 255, 255, 0.4); /* Darker on hover */
+        }
+        /* Specific hover for the "ID" (break) column to be green */
+        .side-menu .product-column-field.break-column .column-label-display:hover {
+            background-color: #4CAF50; /* Green on hover for break column */
+        }
+
+        .side-menu .product-column-field .remove-column-button {
+            background-color: rgba(255, 0, 0, 0.6);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 8px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background-color 0.2s ease;
+            flex-shrink: 0;
+        }
+        .side-menu .product-column-field .remove-column-button:hover {
+            background-color: rgba(255, 0, 0, 0.8);
+        }
+        /* Style for the "negative icon" for break columns (toggles visibility) */
+        .side-menu .product-column-field.break-column .remove-column-button {
+            background-color: #b3b3b3; /* Gray for toggle button */
+        }
+        .side-menu .product-column-field.break-column .remove-column-button:hover {
+            background-color: #888; /* Darker gray on hover */
+        }
+
+        .side-menu .product-columns-group {
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+
+        /* Styles for new product row management in sidebar */
+        .side-menu .product-rows-group {
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+        .side-menu .product-row-field {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            transition: background-color 0.2s ease;
+            cursor: grab; /* Make sidebar rows draggable */
+        }
+        .side-menu .product-row-field.dragging {
+            opacity: 0.5;
+            border: 2px dashed #317bff;
+            background-color: rgba(255, 255, 255, 0.3);
+            cursor: grabbing;
+        }
+        .side-menu .product-row-field.drag-over {
+            background-color: rgba(76, 175, 80, 0.3); /* Light green for drag over */
+            border: 1px solid #4CAF50;
+        }
+
+        .side-menu .product-row-field .row-label-display {
+            flex-grow: 1;
+            color: #e0e0e0;
+            font-size: 0.9em;
+            padding: 8px;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            background-color: rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            word-break: break-all;
+        }
+        .side-menu .product-row-field .row-label-display:hover {
+            background-color: rgba(255, 255, 255, 0.4);
+        }
+        .side-menu .product-row-field.highlighted .row-label-display {
+            background-color: #4CAF50; /* Green when highlighted */
+            color: white;
+        }
+        .side-menu .product-row-field .toggle-break-button {
+            background-color: #b3b3b3; /* Gray for toggle button */
+            border: none;
+            border-radius: 4px;
+            padding: 5px 8px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background-color 0.2s ease;
+            flex-shrink: 0;
+            display: flex; /* To center SVG */
+            justify-content: center; /* To center SVG */
+            align-items: center; /* To center SVG */
+        }
+        .side-menu .product-row-field .toggle-break-button:hover {
+            background-color: #888; /* Darker gray on hover */
+        }
+        /* Style when the row is 'broken' (active state for the button) */
+        .side-menu .product-row-field.is-broken .toggle-break-button {
+            background-color: #4CAF50; /* Green when active/broken */
+        }
+        .side-menu .product-row-field.is-broken .toggle-break-button:hover {
+            background-color: #388E3C; /* Darker green on hover for active state */
+        }
+
+
+        /* Styles for verification status icons */
+        .verification-icon-container {
+            width: 40px; /* Fixed width for the icon container */
+            height: 40px; /* Fixed height for the icon container */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .verification-icon-container:hover {
+            transform: scale(1.1);
+        }
+
+        .verification-icon-container svg {
+            width: 30px; /* Size of the SVG icon */
+            height: 30px; /* Size of the SVG icon */
+        }
+
+        .verification-icon-container .tick-icon {
+            fill: #4CAF50; /* Brighter green color for tick */
+        }
+
+        .verification-icon-container .cross-icon {
+            fill: #F44336; /* Brighter red color for cross */
+        }
+
+        /* Style for broken rows in the main table */
+        .product-table tr.is-broken-row {
+            background-color: white !important; /* Force white background for broken rows */
+            border-bottom: none; /* Remove bottom border for a cleaner break */
+            height: 20px; /* Give it a small height for visual separation */
+            pointer-events: none; /* Disable interaction on broken rows */
+        }
+        .product-table tr.is-broken-row td {
+            background-color: white !important; /* Ensure all cells are white */
+            border-bottom: none; /* Remove cell borders too */
+            height: 20px; /* Match row height */
+            padding: 0; /* Remove padding */
+        }
+        .product-table tr.is-broken-row td > * {
+            display: none; /* Hide all content within broken row cells */
+        }
+
+        /* Style for highlighted rows in the main table */
+        .product-table tr.highlighted-row {
+            background-color: #e6ffe6; /* Light green highlight */
+            border: 1px solid #25D366; /* Green border */
+        }
+
+        /* Visual indicator for notes page break */
+        .notes-page-break-indicator {
+            border-top: 2px dashed #b3b3b3;
+            margin: 20px 0;
+            text-align: center;
+            font-size: 0.9em;
+            color: #888;
+            padding-top: 10px;
+        }
+
+
+        /* Responsive adjustments */
+        @media (max-width: 1024px) {
+            #app-wrapper {
+                flex-direction: column;
+                border-radius: 0;
+                box-shadow: none;
+                height: auto; /* Allow height to adjust on smaller screens */
+                min-height: 100vh; /* Ensure it still takes full height if content is short */
+            }
+            .side-menu {
+                width: 100%;
+                padding: 20px;
+                border-radius: 0;
+            }
+            .container {
+                padding: 15px;
+            }
+            .header-section {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+            }
+            h1 {
+                font-size: 1.8em;
+                text-align: left;
+            }
+            .product-table {
+                min-width: 700px; /* Adjusted min-width for smaller screens */
+            }
+            .product-table th,
+            .product-table td {
+                padding: 8px 10px;
+                font-size: 0.9em;
+            }
+            .product-table input,
+            .product-table textarea,
+            .currency-select select,
+            .vat-group input {
+                font-size: 0.9em;
+            }
+            .notes-section textarea { /* Responsive adjustment for notes textarea */
+                width: 100%; /* Make it full width on smaller screens */
+                min-height: 80px; /* Adjust min-height for mobile */
+            }
+            .action-button {
+                padding: 10px 15px;
+                font-size: 1em;
+            }
+            .total-row {
+                font-size: 1em;
+            }
+            .grand-total-with-tax {
+                font-size: 1.3em;
+            }
+            .add-product-table-button {
+                width: 60px; /* Scaled down for tablet */
+                height: 60px; /* Scaled down for tablet */
+                font-size: 0.9em;
+            }
+            .add-product-table-button .plus-icon-large {
+                font-size: 2em; /* Scaled down for tablet */
+            }
+            .add-product-table-button .add-product-text {
+                font-size: 0.8em; /* Scaled down for tablet */
+            }
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+            .modal-content textarea {
+                min-height: 100px;
+            }
+            .image-upload-wrapper {
+                width: 180px; /* Scaled down for tablet */
+                height: 180px; /* Scaled down for tablet */
+            }
+        }
+
+        @media (max-width: 768px) {
+            #app-wrapper {
+                max-width: 100%; /* Allow app wrapper to fill more width on smaller screens */
+            }
+            .side-menu {
+                padding: 15px;
+            }
+            .container {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.5em;
+            }
+            .product-table {
+                min-width: 500px; /* Adjusted min-width for smaller screens */
+            }
+            .product-table th,
+            .product-table td {
+                padding: 6px 8px;
+                font-size: 0.85em;
+            }
+            .product-table input,
+            .product-table textarea,
+            .currency-select select,
+            .vat-group input {
+                font-size: 0.85em;
+            }
+            .notes-section textarea { /* Responsive adjustment for notes textarea */
+                width: 100%; /* Make it full width on smaller screens */
+                min-height: 60px; /* Adjust min-height for mobile */
+            }
+            .action-button {
+                padding: 8px 12px;
+                font-size: 0.9em;
+            }
+            .total-row {
+                font-size: 0.9em;
+            }
+            .grand-total-with-tax {
+                font-size: 1.1em;
+            }
+            .image-upload-wrapper {
+                width: 150px; /* Further scaled down for mobile */
+                height: 150px; /* Further scaled down for mobile */
+            }
+            .image-upload-wrapper .plus-icon {
+                font-size: 1.5em;
+            }
+            .add-product-table-button {
+                width: 60px; /* Further scaled down for mobile */
+                height: 60px; /* Further scaled down for mobile */
+                font-size: 0.8em;
+            }
+            .add-product-table-button .plus-icon-large {
+                font-size: 2em; /* Further scaled down for mobile */
+            }
+            .add-product-table-button .add-product-text {
+                font-size: 0.8em; /* Further scaled down for mobile */
+            }
+        }
+
+        @media (max-width: 480px) {
+            .side-menu {
+                padding: 10px;
+            }
+            .container {
+                padding: 5px;
+            }
+            .header-info .info-item {
+                margin-right: 10px;
+            }
+            h1 {
+                font-size: 1.2em;
+            }
+            .product-table {
+                min-width: 350px; /* Adjusted min-width for smallest screens */
+            }
+            .product-table th,
+            .product-table td {
+                padding: 4px 6px;
+                font-size: 0.75em;
+            }
+            .product-table input,
+            .product-table textarea,
+            .currency-select select,
+            .vat-group input {
+                font-size: 0.75em;
+            }
+            .notes-section textarea {
+                width: 100%; /* Make it full width on smaller screens */
+                min-height: 40px; /* Adjust min-height for mobile */
+            }
+            .action-button {
+                padding: 6px 10px;
+                font-size: 0.8em;
+            }
+            .total-row {
+                font-size: 0.8em;
+            }
+            .grand-total-with-tax {
+                font-size: 1em;
+            }
+            .image-upload-wrapper {
+                width: 100px; /* Smallest size for mobile */
+                height: 100px; /* Smallest size for mobile */
+            }
+            .image-upload-wrapper .plus-icon {
+                font-size: 1.2em;
+            }
+            .notes-section textarea {
+                min-height: 150px;
+            }
+            .add-note-button {
+                width: 60px;
+                height: 60px;
+                font-size: 0.7em;
+            }
+            .add-note-button .plus-icon-small {
+                font-size: 1.8em;
+            }
+            .add-product-table-button {
+                width: 60px; /* Smallest size for mobile */
+                height: 60px; /* Smallest size for mobile */
+            }
+            .add-product-table-button .plus-icon-large {
+                font-size: 2em; /* Smallest size for mobile */
+            }
+            .add-product-table-button .add-product-text {
+                font-size: 0.7em; /* Smallest size for mobile */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+  <script type="text/babel">
+        const { Component, useState, useEffect, useRef } = React; // Added Component
+
+        // LussoLogo Component for reusability (functional component)
+        const LussoLogo = ({ fillColor }) => (
+            <svg version="1.0" xmlns="http://www.w3.org/2000/svg"
+                width="597.000000pt" height="525.000000pt" viewBox="0 0 597.000000 525.000000"
+                preserveAspectRatio="xMidYMid meet">
+                <g transform="translate(0.000000,525.000000) scale(0.100000,-0.100000)"
+                fill={fillColor} stroke="none">
+                <path d="M3375 5132 c-16 -37 -95 -211 -176 -387 -541 -1180 -982 -1991 -1494
+-2753 -115 -172 -310 -464 -432 -650 l-221 -336 -134 -17 c-392 -49 -643 -148
+-823 -324 -64 -62 -85 -105 -85 -172 0 -155 229 -266 449 -219 221 47 439 225
+639 522 l41 61 178 12 c98 7 259 21 358 31 645 68 1355 84 2270 49 690 -26
+1296 -103 1797 -230 66 -16 122 -28 124 -26 6 6 -245 82 -416 126 -693 180
+-1623 271 -2766 271 -441 0 -630 -7 -1004 -40 -376 -32 -434 -35 -425 -19 51
+86 288 456 445 694 206 314 376 590 527 860 389 692 776 1536 1119 2439 66
+173 81 228 29 108z m-2491 -4363 c-82 -104 -232 -240 -310 -281 -75 -39 -167
+-68 -219 -68 -47 0 -131 28 -161 53 -23 20 -25 26 -15 45 22 41 136 124 246
+177 131 65 363 129 478 134 l28 1 -47 -61z"/>
+<path d="M4542 2485 c-12 -9 -29 -29 -37 -45 -18 -34 -20 -137 -4 -210 6 -28
+9 -53 7 -56 -3 -2 -58 -15 -124 -28 -161 -33 -243 -60 -292 -96 -61 -44 -78
+-30 -85 69 -4 42 -9 102 -13 134 l-7 57 57 0 c43 0 64 -5 87 -22 44 -33 118
+-32 153 1 35 33 36 88 2 120 -30 28 -166 61 -253 61 -114 0 -189 -53 -200
+-141 -3 -22 0 -80 7 -129 11 -75 11 -92 -1 -106 -37 -44 -386 -254 -423 -254
+-18 0 -18 7 -14 113 4 94 9 121 32 168 18 40 26 72 26 112 0 48 -4 58 -26 76
+-15 12 -38 21 -53 21 -37 0 -87 -34 -107 -72 -18 -34 -77 -92 -249 -242 -194
+-171 -280 -236 -310 -236 -33 0 -37 -13 55 200 72 168 94 217 131 282 25 46
+16 69 -41 98 -77 39 -122 21 -136 -55 -7 -40 -94 -259 -154 -390 -76 -165 -12
+-295 146 -295 87 1 122 23 380 246 l142 122 4 -97 c5 -122 30 -174 98 -208 39
+-20 50 -21 85 -12 74 21 337 164 432 235 17 13 37 24 44 24 25 0 -30 -45 -171
+-140 -80 -53 -163 -117 -186 -142 -54 -58 -78 -122 -72 -189 6 -62 30 -97 89
+-127 38 -21 54 -23 124 -19 93 6 155 27 279 97 93 52 91 52 117 8 15 -27 95
+-70 158 -84 89 -21 246 -18 327 7 136 42 220 111 260 214 22 58 15 196 -13
+278 l-20 57 41 11 c23 5 73 19 112 30 38 10 73 19 77 19 3 0 3 -31 0 -70 -5
+-61 -3 -75 21 -123 44 -91 118 -127 261 -127 159 0 277 51 395 170 83 83 132
+169 151 264 21 101 -19 193 -104 239 -37 19 -57 22 -167 22 -111 0 -135 -3
+-213 -29 -49 -16 -143 -60 -210 -99 -67 -38 -145 -78 -174 -88 -68 -23 -244
+-71 -248 -67 -10 12 -76 206 -81 239 l-7 41 69 -35 c38 -19 81 -36 94 -38 39
+-5 68 17 80 60 18 67 -14 113 -91 127 -18 4 -56 18 -83 31 -64 32 -143 40
+-174 18z m1136 -331 c21 -14 23 -21 18 -57 -16 -96 -116 -219 -221 -270 -95
+-47 -216 -56 -272 -21 -27 17 -30 54 -11 118 15 48 121 165 184 202 87 51 245
+65 302 28z m-1100 -154 c2 -11 -24 -28 -84 -55 -107 -48 -233 -123 -296 -175
+-37 -32 -47 -36 -52 -24 -10 25 -7 124 4 145 20 37 119 71 325 113 82 17 99
+16 103 -4z m85 -227 c25 -90 27 -105 17 -148 -12 -52 -59 -96 -136 -125 -111
+-44 -324 -25 -332 28 -4 28 79 117 157 169 67 45 239 132 262 133 11 0 21 -18
+32 -57z m-673 -77 c0 -84 -15 -101 -141 -166 -77 -40 -116 -53 -160 -57 -55
+-5 -59 -4 -59 15 0 32 60 85 201 178 71 47 131 89 134 95 14 22 25 -6 25 -65z"/>
+<path d="M3498 660 c-85 -25 -138 -112 -138 -224 0 -155 93 -251 223 -232 65
+10 108 42 140 105 49 98 29 252 -41 314 -43 39 -124 55 -184 37z m111 -76 c34
+-24 51 -74 51 -149 0 -107 -37 -165 -105 -165 -68 0 -105 58 -105 165 0 107
+37 165 105 165 17 0 41 -7 54 -16z"/>
+<path d="M1250 485 c0 -197 8 -233 59 -260 75 -39 176 -27 226 25 l30 31 3
+190 3 189 -30 0 -31 0 0 -142 c-1 -158 -9 -213 -37 -233 -26 -21 -87 -18 -114
+4 -23 19 -24 24 -27 195 l-3 176 -40 0 -39 0 0 -175z"/>
+<path d="M1850 435 l0 -225 35 0 35 0 2 160 3 159 98 -159 99 -160 39 0 39 0
+0 225 0 225 -30 0 -29 0 -3 -155 -3 -156 -95 155 -95 155 -47 1 -48 0 0 -225z"/>
+<path d="M2480 435 l0 -225 40 0 40 0 0 225 0 225 -40 0 -40 0 0 -225z"/>
+<path d="M2840 435 l0 -225 45 0 45 0 0 95 0 95 80 0 80 0 0 35 0 35 -80 0
+-80 0 0 60 0 60 105 0 105 0 0 35 0 35 -150 0 -150 0 0 -225z"/>
+<path d="M4010 436 l0 -226 40 0 40 0 0 90 0 90 63 0 62 0 35 -90 35 -90 43 0
+c38 0 43 3 38 18 -4 9 -21 51 -38 92 l-30 76 35 35 c46 46 56 94 31 145 -35
+70 -58 79 -215 82 l-139 4 0 -226z m258 134 c22 -21 28 -55 14 -76 -15 -23
+-53 -34 -121 -34 l-71 0 0 65 0 65 78 0 c65 0 82 -3 100 -20z"/>
+<path d="M4630 435 l0 -225 35 0 35 0 1 193 1 192 65 -192 c57 -171 67 -193
+86 -193 20 0 28 20 82 189 l60 190 3 -190 2 -189 45 0 45 0 0 225 0 226 -67
+-3 -67 -3 -45 -137 c-25 -76 -48 -138 -51 -138 -3 0 -26 62 -51 138 l-45 137
+-67 3 -67 3 0 -226z"/>
+</g>
+            
+            </svg>
+        );
+
+
+        // Object holding all translatable strings
+        const translations = {
+            EN: {
+                appTitle: "LUSSO UNIFORM QUOTATION",
+                clientNameLabel: "CLIENT NAME:",
+                dateLabel: "DATE:",
+                clientNamePlaceholder: "Client's Name",
+                currency: "Currency",
+                itemNo: "Item No.", // Changed from Status
+                image: "Image",
+                designCode: "Design Code",
+                title: "Title",
+                gender: "Gender",
+                productName: "Product",
+                productDescription: "Product Description",
+                unitPrice: "Unit Price",
+                unit: "Quantity",
+                totalPrice: "Total Price",
+                remove: "Remove",
+                addNewProduct: "Add New Product", // This text is now visible below the icon
+                grandTotal: "GRAND TOTAL",
+                vatTaxRate: "VAT (%)",
+                grandTotalWithTax: "GRAND TOTAL WITH VAT",
+                notes: "Notes:",
+                defaultNotes: [
+                    "1) Payment Terms: A 50% advance payment is required upon order confirmation. The remaining 50% balance is due upon completion of production and before shipment.",
+                    "2) Quotation Validity: This quotation is valid for 15 days from the date of issue. After this period, unit prices are subject to change by the producer without prior notice.",
+                    "3) Material Quality: All materials used in the production of these goods are guaranteed to be of first quality.",
+                    "4) Specification Adherence: The producer guarantees to adhere strictly to the specifications and uniform imagery detailed in this quotation.",
+                    "5) Should the delivered products deviate from these agreed-upon specifications or images, the client reserves the right to return the products for rectification or replacement.",
+                    "6) No Refunds: Please note that the producer does not accept any refunds from clients for reasons other than non-adherence to the agreed-upon specifications as outlined above.",
+                    "7) Pricing Basis: All prices quoted are Free On Board (FOB), meaning the price includes delivery to the designated port of shipment.",
+                    "8) Transportation Costs: All transportation fees beyond the FOB point, including but not limited to freight, insurance, and customs duties, are the sole responsibility of the client.",
+                    "9) Additional Fees: Any extra fees or charges not explicitly written and agreed upon in this quotation will not be borne by the producer."
+                ],
+                notesSectionLabel: "WRITE YOUR COMMENTS HERE", // This label is no longer used in the HTML but kept for translation consistency
+                selectedFile: "Selected:",
+                placeholderTitle: "e.g., Mr./Ms.",
+                placeholderGender: "e.g., Male/Female",
+                placeholderProductName: "e.g., T-Shirt",
+                placeholderProductDescription: "Detailed description",
+                placeholderDesignCode: "e.g., DC001",
+                chooseLanguage: "CHOOSE YOUR LANGUAGE",
+                chooseCurrency: "CHOOSE YOUR CURRENCY",
+                quoteDate: "DATE:",
+                clientInformation: "CLIENT",
+                clientName: "CLIENT NAME",
+                downloadPdfAndSend: "DOWNLOAD QUOTATION AS PDF",
+                downloadOnly: "DOWNLOAD", // This is no longer used for a button, but kept for consistency in translations
+                settings: "SETTINGS", // Changed to Settings
+                uploadPhotoTooltip: "Please upload your product photo", // New tooltip
+                addNewProductTooltip: "Add new product row", // This is now the text, not a tooltip
+                editField: "Edit Field",
+                save: "Save",
+                cancel: "Cancel",
+                chatWithSales: "Chat with Sales",
+                addNote: "Add Note",
+                writeYourNoteHere: "Write your note here...",
+                performanceAlertTitle: "Optimal Performance Warning",
+                performanceAlertMessage: "This app performs best on a PC or laptop. Please open it on a PC or laptop.",
+                gotIt: "Got It",
+                zoom: "Zoom",
+                addInfoField: "Add Info Field",
+                fieldLabel: "Field Label",
+                fieldValue: "Field Value",
+                newFieldLabel: "New Field",
+                newFieldValue: "Value",
+                productTableColumns: "Product Table Columns",
+                addColumn: "Add Column", // New translation
+                editLabel: "Edit Label",
+                columnLabel: "Column Label",
+                newColumn: "New Column",
+                removeImage: "Remove Image", // New translation
+                fontSize: "Font Size", // New translation
+                productRows: "Product Rows", // New translation
+                rowLabel: "Row Label", // New translation
+                pageBreakLabel: "Page Break", // New translation for break row label
+                addBreak: "Add Break", // New translation for add break button
+                showTotalsSection: "Show Totals Section", // New translation
+                pageBreakBeforeNotes: "Page Break Before Notes", // New translation
+                breaksSection: "Breaks", // New translation
+                addBreakButton: "Add Break" // New translation for the standalone break button
+            },
+            TR: {
+                appTitle: "LUSSO UNIFORM TEKLİFİ",
+                clientNameLabel: "MÜŞTERİ ADI:",
+                dateLabel: "TARİH:",
+                clientNamePlaceholder: "Müşteri Adı",
+                currency: "Para Birimi",
+                itemNo: "Sıra No.", // Changed from Durum
+                image: "Resim",
+                designCode: "Tasarım Kodu",
+                title: "Unvan",
+                gender: "Cinsiyet",
+                productName: "Ürün",
+                productDescription: "Ürün Açıklaması",
+                unitPrice: "Birim Fiyat",
+                unit: "Miktar",
+                totalPrice: "Toplam Fiyat",
+                remove: "Kaldır",
+                addNewProduct: "Yeni Ürün Ekle", // This text is now visible below the icon
+                grandTotal: "GENEL TOPLAM",
+                vatTaxRate: "KDV (%)",
+                grandTotalWithTax: "KDV DAHİL GENEL TOPLAM",
+                notes: "Notlar:",
+                defaultNotes: [
+                    "1) Ödeme Koşulları: Sipariş onayı üzerine %50 peşin ödeme talep edilir. Kalan %50 bakiye, üretimin tamamlanması ve sevkiyat öncesinde ödenmelidir.",
+                    "2) Teklif Geçerliliği: Bu teklif, düzenlenme tarihinden itibaren 15 gün süreyle geçerlidir. Bu sürenin sonunda, birim fiyatlar üretici tarafından önceden haber verilmeksizin değiştirilebilir.",
+                    "3) Malzeme Kalitesi: Bu ürünlerin üretiminde kullanılan tüm malzemelerin birinci sınıf kalitede olduğu garanti edilir.",
+                    "4) Şartnameye Uygunluk: Üretici, bu teklifte detaylandırılan şartnamelere ve tek tip görsellere kesinlikle uyacağını garanti eder.",
+                    "5) Teslim edilen ürünlerin bu üzerinde anlaşılan şartnamelerden veya görsellerden sapması durumunda, müşteri ürünleri düzeltme veya değiştirme için iade etme hakkını saklar.",
+                    "6) İade Yoktur: Üreticinin, yukarıda belirtilen üzerinde anlaşılan şartnamelere uyumsuzluk dışındaki nedenlerle müşterilerden herhangi bir iade kabul etmediğini lütfen unutmayın.",
+                    "7) Fiyatlandırma Esası: Belirtilen tüm fiyatlar FOB (Free On Board) esasına göredir, yani fiyat, belirlenen sevkiyat limanına kadar teslimatı içerir.",
+                    "8) Nakliye Masrafları: FOB noktasının ötesindeki tüm nakliye ücretleri, navlun, sigorta ve gümrük vergileri dahil ancak bunlarla sınırlı olmamak üzere, tamamen müşterinin sorumluluğundadır.",
+                    "9) Ek Ücretler: Bu teklifte açıkça yazılı ve üzerinde anlaşmaya varılmamış hiçbir ek ücret veya masraf üretici tarafından karşılanmayacaktır."
+                ],
+                notesSectionLabel: "YORUMLARINIZI BURAYA YAZIN", // This label is no longer used in the HTML but kept for translation consistency
+                selectedFile: "Selected:",
+                placeholderTitle: "örn., Bay/Bayan",
+                placeholderGender: "örn., Erkek/Kadın",
+                placeholderProductName: "örn., Tişört",
+                placeholderProductDescription: "Detaylı açıklama",
+                placeholderDesignCode: "örn., TK001",
+                chooseLanguage: "DİLİNİZİ SEÇİN",
+                chooseCurrency: "PARA BİRİMİNİZİ SEÇİN",
+                quoteDate: "TARİH:",
+                clientInformation: "MÜŞTERİ",
+                clientName: "MÜŞTERİ ADI",
+                downloadPdfAndSend: "TEKLİFİ PDF OLARAK İNDİR",
+                downloadOnly: "İNDİR", // This is no longer used for a button, but kept for consistency in translations
+                settings: "AYARLAR", // Changed to Ayarlar
+                uploadPhotoTooltip: "Lütfen ürün fotoğrafınızı yükleyin",
+                addNewProductTooltip: "Yeni ürün satırı ekle",
+                editField: "Alanı Düzenle",
+                save: "Kaydet",
+                cancel: "İptal",
+                chatWithSales: "Satışla Sohbet Et",
+                addNote: "Not Ekle",
+                writeYourNoteHere: "Notunuzu buraya yazın...",
+                performanceAlertTitle: "Optimal Performans Uyarısı",
+                performanceAlertMessage: "Bu uygulama en iyi performansı bir bilgisayar veya dizüstü bilgisayarda verir. Lütfen bir bilgisayarda veya dizüstü bilgisayarda açın.",
+                gotIt: "Anladım",
+                zoom: "Yakınlaştırma",
+                addInfoField: "Bilgi Alanı Ekle",
+                fieldLabel: "Alan Etiketi",
+                fieldValue: "Alan Değeri",
+                newFieldLabel: "Yeni Alan",
+                newFieldValue: "Değer",
+                productTableColumns: "Ürün Tablosu Sütunları",
+                addColumn: "Sütun Ekle", // New translation
+                editLabel: "Etiketi Düzenle",
+                columnLabel: "Sütun Etiketi",
+                newColumn: "Yeni Sütun",
+                removeImage: "Resmi Kaldır", // New translation
+                fontSize: "Yazı Tipi Boyutu", // New translation
+                productRows: "Ürün Satırları", // New translation
+                rowLabel: "Satır Etiketi", // New translation
+                pageBreakLabel: "Sayfa Sonu", // New translation for break row label
+                addBreak: "Ara Ekle", // New translation for add break button
+                showTotalsSection: "Toplamlar Bölümünü Göster", // New translation
+                pageBreakBeforeNotes: "Notlar Öncesi Sayfa Sonu", // New translation
+                breaksSection: "Kesmeler", // New translation
+                addBreakButton: "Ara Ekle" // New translation for the standalone break button
+            }
+        };
+
+        // Modal Component (Functional for now, can be converted to class if needed)
+        const Modal = ({ isOpen, title, content, onContentChange, onSave, onCancel, currentEditing, t }) => {
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h3>{title}</h3>
+                        {currentEditing.type === 'headerInfo' || currentEditing.type === 'productColumn' || (currentEditing.type === 'product' && currentEditing.fieldName === 'label') ? (
+                            <input
+                                type="text"
+                                value={content}
+                                onChange={(e) => onContentChange(e.target.value)}
+                                placeholder={currentEditing.type === 'headerInfo' ? t.fieldValue : (currentEditing.type === 'productColumn' ? t.columnLabel : t.rowLabel)}
+                            />
+                        ) : (
+                            <>
+                                <textarea
+                                    value={content}
+                                    onChange={(e) => onContentChange(e.target.value)}
+                                    placeholder={currentEditing.type === 'headerInfo' ? t.fieldValue : ''}
+                                    maxLength={currentEditing.maxLength}
+                                ></textarea>
+                                {currentEditing.maxLength && (
+                                    <div className="char-counter">
+                                        ({content.length}/{currentEditing.maxLength})
+                                    </div>
+                                )}
+                            </>
+                        )}
+                        <div className="modal-actions">
+                            <button className="save-button" onClick={onSave}>{t.save}</button>
+                            <button className="cancel-button" onClick={onCancel}>{t.cancel}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Alert Modal Component (Functional for now)
+        const AlertModal = ({ isOpen, title, message, onLanguageChange, onClose, t }) => {
+            if (!isOpen) return null;
+
+            return (
+                <div className="modal-overlay">
+                    <div className="alert-modal-content">
+                        <h3>{title}</h3>
+                        <p>{message}</p>
+                        <div className="alert-buttons">
+                            <button onClick={() => onLanguageChange('EN')}>English</button>
+                            <button onClick={() => onLanguageChange('TR')}>Türkçe</button>
+                            <button onClick={onClose}>{t.gotIt}</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // SideMenu Class Component
+        class SideMenu extends Component {
+            constructor(props) {
+                super(props);
+                this.sidebarProductRowsRef = React.createRef();
+                this.sidebarProductColumnsRef = React.createRef();
+            }
+
+            render() {
+                const {
+                    t, language, setLanguage, headerInfoFields, handleHeaderInfoChange,
+                    addHeaderInfoField, removeHeaderInfoField, productColumns,
+                    handleProductColumnLabelChange, removeProductColumn, products,
+                    handleRowSelect, toggleRowBreak, currency, setCurrency,
+                    zoomLevel, handleZoomIn, handleZoomOut, fontSizeLevel,
+                    handleFontSizeIncrease, handleFontSizeDecrease, showNotesPageBreak,
+                    setShowNotesPageBreak, showTotals, setShowTotals, openModalForEdit,
+                    draggedSidebarRowId, dragOverSidebarRowId, handleSidebarRowDragStart, handleSidebarRowDragOver,
+                    handleSidebarRowDragLeave, handleSidebarRowDrop, handleSidebarRowDragEnd,
+                    draggedSidebarColumnId, dragOverSidebarColumnId, handleSidebarColumnDragStart, handleSidebarColumnDragOver,
+                    handleSidebarColumnDragLeave, handleSidebarColumnDrop, handleSidebarColumnDragEnd,
+                    highlightedRowId, openWhatsappChat, addProductColumn 
+                } = this.props;
+
+                return (
+                    <div className="side-menu">
+                        <div className="logo-container">
+                             <LussoLogo fillColor="white" />
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label htmlFor="language">{t.chooseLanguage}:</label>
+                            <select id="language" value={language} onChange={(e) => setLanguage(e.target.value)}>
+                                <option value="TR">Türkçe</option>
+                                <option value="EN">English</option>
+                            </select>
+                        </div>
+
+                        <div className="menu-item-group header-info-group">
+                            <label>{t.clientInformation}:</label>
+                            {headerInfoFields.map(field => (
+                                <div key={field.id} className="header-info-field">
+                                    <label htmlFor={`header-field-${field.id}`}>{field.label}:</label>
+                                    {field.type === 'text' && (
+                                        <input
+                                            type="text"
+                                            id={`header-field-${field.id}`}
+                                            value={field.value}
+                                            onChange={(e) => handleHeaderInfoChange(field.id, 'value', e.target.value)}
+                                            placeholder={field.placeholder}
+                                            onClick={() => openModalForEdit('headerInfo', field.id, 'value', field.value)}
+                                            readOnly
+                                        />
+                                    )}
+                                    {field.type === 'date' && (
+                                        <input
+                                            type="date"
+                                            id={`header-field-${field.id}`}
+                                            value={field.value}
+                                            onChange={(e) => handleHeaderInfoChange(field.id, 'value', e.target.value)}
+                                        />
+                                    )}
+                                    {field.removable && (
+                                        <button className="remove-field-button" onClick={() => removeHeaderInfoField(field.id)}>X</button>
+                                    )}
+                                </div>
+                            ))}
+                            <button className="add-info-field-button" onClick={addHeaderInfoField}>
+                                {t.addInfoField}
+                            </button>
+                        </div>
+
+                        <div className="menu-item-group product-columns-group" ref={this.sidebarProductColumnsRef}>
+                            <label>{t.productTableColumns}:</label>
+                            {productColumns.map(column => (
+                                <div 
+                                    key={column.id} 
+                                    className={`product-column-field ${column.draggable ? '' : 'fixed-column'} ${draggedSidebarColumnId === column.id ? 'dragging' : ''} ${dragOverSidebarColumnId === column.id ? 'drag-over' : ''}`}
+                                    draggable={column.draggable}
+                                    onDragStart={(e) => handleSidebarColumnDragStart(e, column.id)}
+                                    onDragOver={(e) => handleSidebarColumnDragOver(e, column.id)}
+                                    onDragLeave={handleSidebarColumnDragLeave}
+                                    onDrop={(e) => handleSidebarColumnDrop(e, column.id)}
+                                    onDragEnd={handleSidebarColumnDragEnd}
+                                >
+                                    <span 
+                                        className="column-label-display"
+                                        onClick={column.draggable 
+                                                    ? () => openModalForEdit('productColumn', column.id, 'label', column.label) 
+                                                    : null}
+                                        style={column.draggable ? { cursor: 'pointer' } : {}}
+                                    >
+                                        {column.label}
+                                    </span>
+                                    {column.removable && (
+                                        <button className="remove-column-button" onClick={() => removeProductColumn(column.id)}>X</button>
+                                    )}
+                                </div>
+                            ))}
+                            {/* Add New Column Button */}
+                            <button className="add-info-field-button" onClick={addProductColumn}>
+                                {t.addColumn}
+                            </button>
+                        </div>
+
+                        <div className="menu-item-group product-rows-group" ref={this.sidebarProductRowsRef}>
+                            <label>{t.productRows}:</label>
+                            {products.map(product => (
+                                <div 
+                                    key={product.id} 
+                                    className={`product-row-field ${highlightedRowId === product.id ? 'highlighted' : ''} ${product.isBroken ? 'is-broken' : ''} ${draggedSidebarRowId === product.id ? 'dragging' : ''} ${dragOverSidebarRowId === product.id ? 'drag-over' : ''}`}
+                                    draggable="true"
+                                    onDragStart={(e) => handleSidebarRowDragStart(e, product.id)}
+                                    onDragOver={(e) => handleSidebarRowDragOver(e, product.id)}
+                                    onDragLeave={handleSidebarRowDragLeave}
+                                    onDrop={(e) => handleSidebarRowDrop(e, product.id)}
+                                    onDragEnd={handleSidebarRowDragEnd}
+                                >
+                                    <span 
+                                        className="row-label-display"
+                                        onClick={() => {
+                                            handleRowSelect(product.id);
+                                            openModalForEdit('product', product.id, 'label', product.label);
+                                        }}
+                                    >
+                                        {product.label}
+                                    </span>
+                                    <button 
+                                        className="toggle-break-button" 
+                                        onClick={() => toggleRowBreak(product.id)}
+                                    >
+                                        <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
+                                            <path d="M4 11h16v2H4z"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label htmlFor="currency">{t.chooseCurrency}:</label>
+                            <select id="currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="TL">TL (₺)</option>
+                            </select>
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label>{t.zoom}:</label>
+                            <div className="zoom-controls">
+                                <button onClick={handleZoomOut}>-</button>
+                                <span>{(zoomLevel * 100).toFixed(0)}%</span>
+                                <button onClick={handleZoomIn}>+</button>
+                            </div>
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label>{t.fontSize}:</label>
+                            <div className="font-size-controls">
+                                <button onClick={handleFontSizeDecrease}>A-</button>
+                                <span>{(fontSizeLevel * 100).toFixed(0)}%</span>
+                                <button onClick={handleFontSizeIncrease}>A+</button>
+                            </div>
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label>{t.breaksSection}:</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                <input
+                                    type="checkbox"
+                                    id="showNotesPageBreakToggle"
+                                    checked={showNotesPageBreak}
+                                    onChange={(e) => setShowNotesPageBreak(e.target.checked)}
+                                    style={{ width: '20px', height: '20px', marginBottom: '0' }}
+                                />
+                                <label htmlFor="showNotesPageBreakToggle" style={{ marginBottom: '0', fontSize: '1em', fontWeight: 'normal' }}>
+                                    {t.pageBreakBeforeNotes}
+                                </label>
+                            </div>
+                        </div>
+
+                        <div className="menu-item-group">
+                            <label>{t.settings}:</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+                                <input
+                                    type="checkbox"
+                                    id="showTotalsToggle"
+                                    checked={showTotals}
+                                    onChange={(e) => setShowTotals(e.target.checked)}
+                                    style={{ width: '20px', height: '20px', marginBottom: '0' }}
+                                />
+                                <label htmlFor="showTotalsToggle" style={{ marginBottom: '0', fontSize: '1em', fontWeight: 'normal' }}>
+                                    {t.showTotalsSection}
+                                </label>
+                            </div>
+                        </div>
+
+                        <button className="whatsapp-button" onClick={openWhatsappChat}>
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
+                                <path d="M12.04 2C7.062 2 3.04 6.022 3.04 11c0 1.48.36 2.9.99 4.17L3 22l6.97-1.88c1.23.65 2.64 1.01 4.07 1.01 4.978 0 9.001-4.022 9.001-9S17.018 2 12.04 2zm3.17 13.97l-.22-.37c-.24-.4-.73-.64-1.25-.83-.52-.19-3.08-1.52-3.56-1.7-.48-.18-.83-.27-1.17.27-.34.54-1.31 1.7-1.6 2.04-.29.34-.58.38-1.07.13-.48-.24-2.04-.75-3.88-2.39-1.43-1.3-2.39-2.9-2.68-3.35-.29-.45-.03-.7.24-.97.24-.24.54-.64.83-.92.29-.29.38-.45.58-.75.19-.29.1-.54-.05-.75-.14-.2-.58-.54-.83-.83-.24-.29-.48-.24-.73-.24-.24 0-.48.05-.73.05-.24.05-.64.19-.92.54-.29.34-.92.92-.92 2.22 0 1.3.92 2.59 1.07 2.78.14.19 1.79 2.73 4.29 3.73 2.5.99 2.5 1.63 2.64 1.75.14.12.38.1.58-.05.19-.14 1.65-1.99 2-2.73.34-.73.58-.64.78-.45.19.19 1.25 1.16 1.49 1.36.24.2.43.29.68.29.24 0 .92-.05 1.4-.24.48-.19.83-.58 1-.92.19-.34.19-.64.14-.73-.05-.1-.24-.19-.48-.29z"/>
+                            </svg>
+                            {t.chatWithSales}
+                        </button>
+                    </div>
+                );
+            }
+        }
+
+        // ProductTable Class Component
+        class ProductTable extends Component {
+            constructor(props) {
+                super(props);
+                this.textareaRefs = React.createRef(); // Use a single ref object
+                this.textareaRefs.current = {}; // Initialize current to an empty object
+            }
+
+            componentDidUpdate(prevProps) {
+                // Re-adjust textarea heights if products, notes, or fontSizeLevel change
+                if (prevProps.products !== this.props.products || prevProps.fontSizeLevel !== this.props.fontSizeLevel) {
+                    Object.values(this.textareaRefs.current).forEach(textarea => {
+                        this.adjustTextareaHeight(textarea);
+                    });
+                }
+            }
+
+            adjustTextareaHeight = (element) => {
+                if (element) {
+                    element.style.height = 'auto'; // Reset height to recalculate scrollHeight
+                    element.style.height = element.scrollHeight + 'px'; // Set height to fit content
+                }
+            };
+
+            render() {
+                const {
+                    t, products, productColumns, handleProductChange, openModalForEdit,
+                    focusedFieldId, getCurrencySymbol, removeProduct, addProduct, addBreakRow,
+                    draggedRowId, dragOverRowId, handleRowDragStart, handleRowDragOver, handleRowDragLeave,
+                    handleRowDrop, handleRowDragEnd, highlightedRowId,
+                    draggedColumnId, dragOverColumnId, handleColumnDragStart, handleColumnDragOver,
+                    handleColumnDragLeave, handleColumnDrop, handleColumnDragEnd,
+                    fontSizeLevel
+                } = this.props;
+
+                return (
+                    <table className="product-table">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                {productColumns.map(column => (
+                                    <th 
+                                        key={column.id}
+                                        draggable={column.draggable}
+                                        onDragStart={(e) => handleColumnDragStart(e, column.id)}
+                                        onDragOver={(e) => handleColumnDragOver(e, column.id)}
+                                        onDragLeave={handleColumnDragLeave}
+                                        onDrop={(e) => handleColumnDrop(e, column.id)}
+                                        onDragEnd={handleColumnDragEnd}
+                                        className={`${column.draggable ? '' : 'fixed-column'} ${draggedColumnId === column.id ? 'dragging' : ''} ${dragOverColumnId === column.id ? 'drag-over' : ''}`}
+                                        onClick={column.draggable 
+                                                    ? () => openModalForEdit('productColumn', column.id, 'label', column.label) 
+                                                    : null}
+                                        style={column.draggable ? { cursor: 'pointer' } : {}}
+                                    >
+                                        {column.label}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {products.map((product) => (
+                                <tr 
+                                    key={product.id}
+                                    draggable="true"
+                                    onDragStart={(e) => handleRowDragStart(e, product.id)}
+                                    onDragOver={(e) => handleRowDragOver(e, product.id)}
+                                    onDragLeave={handleRowDragLeave}
+                                    onDrop={(e) => handleRowDrop(e, product.id)}
+                                    onDragEnd={handleRowDragEnd}
+                                    className={`
+                                        draggable-row 
+                                        ${draggedRowId === product.id ? 'dragging' : ''} 
+                                        ${dragOverRowId === product.id ? 'drag-over' : ''}
+                                        ${product.isBroken ? 'is-broken-row' : ''}
+                                        ${highlightedRowId === product.id ? 'highlighted-row' : ''}
+                                    `}
+                                >
+                                    <td className="remove-button-cell">
+                                        {products.length > 1 && (
+                                            <button className="remove-button" onClick={() => removeProduct(product.id)}>{t.remove}</button>
+                                        )}
+                                    </td>
+                                    {productColumns.map(column => (
+                                        <td key={`${product.id}-${column.id}`}>
+                                            {column.id === 'itemNo' && (
+                                                <input
+                                                    type="number"
+                                                    value={product.itemNo}
+                                                    onClick={() => openModalForEdit('product', product.id, 'itemNo', product.itemNo, true)}
+                                                    onChange={(e) => handleProductChange(product.id, 'itemNo', parseInt(e.target.value) || 0)}
+                                                    min="0"
+                                                    readOnly
+                                                    className={product.id === focusedFieldId ? 'focused' : ''}
+                                                    style={{ fontSize: `${fontSizeLevel}em` }}
+                                                />
+                                            )}
+                                            {column.type === 'image' && (
+                                                <div>
+                                                    <div className="image-upload-wrapper">
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            onChange={(e) => handleProductChange(product.id, 'pictureFile', e.target.files[0])}
+                                                        />
+                                                        {product.picturePreviewUrl ? (
+                                                            <img src={product.picturePreviewUrl} alt="Product Preview" className="image-preview" />
+                                                        ) : (
+                                                            <span className="plus-icon">+</span>
+                                                        )}
+                                                        <span className="tooltip-text">{t.uploadPhotoTooltip}</span>
+                                                    </div>
+                                                    {product.picturePreviewUrl && (
+                                                        <button 
+                                                            className="image-remove-button" 
+                                                            onClick={() => handleProductChange(product.id, 'pictureFile', null)}
+                                                        >
+                                                            {t.removeImage}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
+                                            {(column.type === 'textarea' || column.type === 'text') && (
+                                                <textarea
+                                                    ref={el => this.textareaRefs.current[`product-${product.id}-${column.id}`] = el}
+                                                    value={product[column.id] || ''}
+                                                    onClick={() => openModalForEdit('product', product.id, column.id, product[column.id])}
+                                                    onChange={(e) => handleProductChange(product.id, column.id, e.target.value)}
+                                                    onInput={(e) => this.adjustTextareaHeight(e.target)}
+                                                    placeholder={column.placeholder || ''}
+                                                    className={product.id === focusedFieldId ? 'focused' : ''}
+                                                    style={{ fontSize: `${fontSizeLevel}em` }}
+                                                ></textarea>
+                                            )}
+                                            {column.type === 'number' && column.id === 'unitPrice' && (
+                                                <div className="unit-price-input-group">
+                                                    <span className="currency-symbol">{getCurrencySymbol()}</span>
+                                                    <input
+                                                        type="number"
+                                                        value={product.unitPrice}
+                                                        onClick={() => openModalForEdit('product', product.id, 'unitPrice', product.unitPrice, true)}
+                                                        onChange={(e) => handleProductChange(product.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                                                        min="0"
+                                                        step="0.01"
+                                                        readOnly
+                                                        className={product.id === focusedFieldId ? 'focused' : ''}
+                                                        style={{ fontSize: `${fontSizeLevel}em` }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {column.type === 'number' && column.id === 'unit' && (
+                                                <input
+                                                    type="number"
+                                                    value={product.unit}
+                                                    onClick={() => openModalForEdit('product', product.id, 'unit', product.unit, true)}
+                                                    onChange={(e) => handleProductChange(product.id, 'unit', parseInt(e.target.value) || 0)}
+                                                    min="0"
+                                                    readOnly
+                                                    className={product.id === focusedFieldId ? 'focused' : ''}
+                                                    style={{ fontSize: `${fontSizeLevel}em` }}
+                                                />
+                                            )}
+                                            {column.type === 'display' && column.id === 'totalPrice' && (
+                                                <div className="total-price-display" style={{ fontSize: `${fontSizeLevel}em` }}>
+                                                    {getCurrencySymbol()}{product.totalPrice.toFixed(2)}
+                                                </div>
+                                            )}
+                                            {column.type === 'number' && column.id !== 'unitPrice' && column.id !== 'unit' && column.id !== 'itemNo' && (
+                                                <input
+                                                    type="number"
+                                                    value={product[column.id] || 0}
+                                                    onClick={() => openModalForEdit('product', product.id, column.id, product[column.id], true)}
+                                                    onChange={(e) => handleProductChange(product.id, column.id, parseFloat(e.target.value) || 0)}
+                                                    min="0"
+                                                    step="0.01"
+                                                    readOnly
+                                                    className={product.id === focusedFieldId ? 'focused' : ''}
+                                                    style={{ fontSize: `${fontSizeLevel}em` }}
+                                                />
+                                            )}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                            <tr>
+                                <td className="add-product-table-button-cell">
+                                    <div className="add-product-table-button" onClick={addProduct}>
+                                        <span className="plus-icon-large">+</span>
+                                        <span className="add-product-text">{t.addNewProduct}</span>
+                                    </div>
+                                    <div className="add-break-button" onClick={addBreakRow}>
+                                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                                            <path d="M4 11h16v2H4z"/>
+                                        </svg>
+                                        <span className="add-break-text">{t.addBreak}</span>
+                                    </div>
+                                </td>
+                                <td colSpan={productColumns.length}></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                );
+            }
+        }
+
+        // NotesSection Class Component
+        class NotesSection extends Component {
+            constructor(props) {
+                super(props);
+                this.textareaRefs = React.createRef(); // Use a single ref object
+                this.textareaRefs.current = {}; // Initialize current to an empty object
+            }
+
+            componentDidUpdate(prevProps) {
+                // Re-adjust textarea heights if notes or fontSizeLevel change
+                if (prevProps.notes !== this.props.notes || prevProps.fontSizeLevel !== this.props.fontSizeLevel) {
+                    Object.values(this.textareaRefs.current).forEach(textarea => {
+                        this.adjustTextareaHeight(textarea);
+                    });
+                }
+            }
+
+            adjustTextareaHeight = (element) => {
+                if (element) {
+                    element.style.height = 'auto'; // Reset height to recalculate scrollHeight
+                    element.style.height = element.scrollHeight + 'px'; // Set height to fit content
+                }
+            };
+
+            render() {
+                const {
+                    t, notes, handleNoteChange, addNote, removeNote,
+                    draggedNoteId, dragOverNoteId, handleNoteDragStart, handleNoteDragOver,
+                    handleNoteDragLeave, handleNoteDrop, handleNoteDragEnd,
+                    showNotesPageBreak, fontSizeLevel
+                } = this.props;
+
+                return (
+                    <div className="notes-section">
+                        <h2>{t.notes}</h2>
+                        {notes.map((note, index) => (
+                            <div 
+                                key={note.id} 
+                                className={`note-item ${draggedNoteId === note.id ? 'dragging' : ''} ${dragOverNoteId === note.id ? 'drag-over' : ''}`}
+                                draggable="true"
+                                onDragStart={(e) => handleNoteDragStart(e, note.id)}
+                                onDragOver={(e) => handleNoteDragOver(e, note.id)}
+                                onDragLeave={handleNoteDragLeave}
+                                onDrop={(e) => handleNoteDrop(e, note.id)}
+                                onDragEnd={handleNoteDragEnd}
+                            >
+                                <textarea
+                                    ref={el => this.textareaRefs.current[`note-${note.id}`] = el}
+                                    value={note.text}
+                                    onChange={(e) => handleNoteChange(note.id, e.target.value)}
+                                    onInput={(e) => this.adjustTextareaHeight(e.target)}
+                                    placeholder={`${index + 1}. ${t.writeYourNoteHere}`}
+                                    style={{ fontSize: `${fontSizeLevel}em` }}
+                                ></textarea>
+                                {notes.length > 1 && (
+                                    <button className="remove-note-button" onClick={() => removeNote(note.id)}>
+                                        <svg viewBox="0 0 24 24">
+                                            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                                        </svg>
+                                    </button>
+                                )}
+                            </div>
+                        ))}
+                        <div className="add-note-button-container">
+                            <div className="add-note-button" onClick={addNote}>
+                                <span className="plus-icon-small">+</span>
+                                <span className="tooltip-text">{t.addNote}</span>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+        }
+
+        // Main PriceQuotationApp Class Component
+        class PriceQuotationApp extends Component {
+            constructor(props) {
+                super(props);
+                this.appWrapperRef = React.createRef();
+                this.state = {
+                    // No fixedColumnIds array needed anymore as all columns are removable
+                    products: [
+                        {
+                            id: 1,
+                            label: 'Product 1',
+                            itemNo: 1,
+                            pictureFile: null,
+                            picturePreviewUrl: null,
+                            designCode: '',
+                            title: '',
+                            gender: '',
+                            productName: '',
+                            productDescription: '',
+                            unitPrice: 0,
+                            unit: 0,
+                            totalPrice: 0,
+                            isBroken: false,
+                        }
+                    ],
+                    currency: 'USD',
+                    taxRate: 10,
+                    language: 'TR',
+                    headerInfoFields: [
+                        { id: 'clientName', label: translations.TR.clientNameLabel, value: '', type: 'text', removable: false, placeholder: translations.TR.clientNamePlaceholder },
+                        { id: 'quoteDate', label: translations.TR.dateLabel, value: '', type: 'date', removable: false, placeholder: '' },
+                    ],
+                    productColumns: [
+                        { id: 'itemNo', label: translations.TR.itemNo, type: 'number', removable: true, draggable: true },
+                        { id: 'image', label: translations.TR.image, type: 'image', removable: true, draggable: true }, 
+                        { id: 'designCode', label: translations.TR.designCode, type: 'textarea', removable: true, placeholder: translations.TR.placeholderDesignCode, draggable: true },
+                        { id: 'title', label: translations.TR.title, type: 'textarea', removable: true, placeholder: translations.TR.placeholderTitle, draggable: true },
+                        { id: 'gender', label: translations.TR.gender, type: 'textarea', removable: true, placeholder: translations.TR.placeholderGender, draggable: true },
+                        { id: 'productName', label: translations.TR.productName, type: 'textarea', removable: true, placeholder: translations.TR.placeholderProductName, draggable: true },
+                        { id: 'productDescription', label: translations.TR.productDescription, type: 'textarea', removable: true, placeholder: translations.TR.placeholderProductDescription, draggable: true },
+                        { id: 'unitPrice', label: translations.TR.unitPrice, type: 'number', removable: true, draggable: true },
+                        { id: 'unit', label: translations.TR.unit, type: 'number', removable: true, draggable: true },
+                        { id: 'totalPrice', label: translations.TR.totalPrice, type: 'display', removable: true, draggable: true },
+                    ],
+                    isModalOpen: false,
+                    modalContent: '',
+                    currentEditing: null,
+                    showAlert: true,
+                    zoomLevel: 1.0,
+                    fontSizeLevel: 1.0,
+                    focusedFieldId: null,
+                    draggedRowId: null,
+                    dragOverRowId: null,
+                    draggedSidebarRowId: null,
+                    dragOverSidebarRowId: null,
+                    draggedNoteId: null,
+                    dragOverNoteId: null,
+                    highlightedRowId: null,
+                    showTotals: true,
+                    showNotesPageBreak: false,
+                    draggedColumnId: null,
+                    dragOverColumnId: null,
+                    draggedSidebarColumnId: null,
+                    dragOverSidebarColumnId: null,
+                    notes: translations.TR.defaultNotes.map((noteText, index) => ({ id: index + 1, text: noteText }))
+                };
+
+                this.ZOOM_STEP = 0.1;
+                this.MIN_ZOOM = 0.5;
+                this.MAX_ZOOM = 2.0;
+                this.FONT_SIZE_STEP = 0.05;
+                this.MIN_FONT_SIZE = 0.8;
+                this.MAX_FONT_SIZE = 1.5;
+            }
+
+            componentDidMount() {
+                document.addEventListener('click', this.handleClickOutside);
+            }
+
+            componentDidUpdate(prevProps, prevState) {
+                // Update notes and header/product field labels when language changes
+                if (prevState.language !== this.state.language) {
+                    const t = translations[this.state.language];
+                    this.setState(prevState => ({
+                        notes: t.defaultNotes.map((noteText, index) => ({ id: index + 1, text: noteText })),
+                        headerInfoFields: prevState.headerInfoFields.map(field => {
+                            if (field.id === 'clientName') return { ...field, label: t.clientNameLabel, placeholder: t.clientNamePlaceholder };
+                            if (field.id === 'quoteDate') return { ...field, label: t.dateLabel };
+                            return field;
+                        }),
+                        productColumns: prevState.productColumns.map(column => {
+                            if (column.id === 'itemNo') return { ...column, label: t.itemNo };
+                            if (translations.EN[column.id] || translations.TR[column.id]) {
+                                return { ...column, label: t[column.id] || column.label };
+                            }
+                            return column;
+                        }),
+                        products: prevState.products.map(product => ({
+                            ...product,
+                            label: product.isBroken ? t.pageBreakLabel : `${t.productName} ${product.id}`
+                        }))
+                    }));
+                }
+
+                // Recalculate total price for each product whenever unit or unitPrice changes
+                const currentProductsMap = this.state.products.map(p => p.unit + p.unitPrice).join();
+                const prevProductsMap = prevState.products.map(p => p.unit + p.unitPrice).join();
+                if (currentProductsMap !== prevProductsMap) {
+                    this.setState(prevState => ({
+                        products: prevState.products.map(product => ({
+                            ...product,
+                            totalPrice: product.unit * product.unitPrice,
+                        }))
+                    }));
+                }
+
+                // Cleanup object URLs when products change
+                if (prevState.products !== this.state.products) {
+                    prevState.products.forEach(product => {
+                        if (product.pictureFile instanceof File && product.picturePreviewUrl && product.picturePreviewUrl.startsWith('blob:')) {
+                            URL.revokeObjectURL(product.picturePreviewUrl);
+                        }
+                    });
+                }
+            }
+
+            componentWillUnmount() {
+                document.removeEventListener('click', this.handleClickOutside);
+            }
+
+            handleClickOutside = (event) => {
+                const productTableBody = document.querySelector('.product-table tbody');
+                const isClickInsideTable = productTableBody && productTableBody.contains(event.target);
+                const sidebarProductRowsRef = this.SideMenuRef.current ? this.SideMenuRef.current.sidebarProductRowsRef.current : null;
+                const isClickInsideSidebarProductRows = sidebarProductRowsRef && sidebarProductRowsRef.contains(event.target);
+
+                if (!isClickInsideTable && !isClickInsideSidebarProductRows) {
+                    this.setState({ highlightedRowId: null });
+                }
+            };
+
+            handleProductChange = (id, field, value) => {
+                this.setState(prevState => ({
+                    products: prevState.products.map(product => {
+                        if (product.id === id) {
+                            if (field === 'pictureFile' && value instanceof File) {
+                                const reader = new FileReader();
+                                reader.onloadend = () => {
+                                    this.setState(prev => ({
+                                        products: prev.products.map(p =>
+                                            p.id === id ? { ...p, pictureFile: value, picturePreviewUrl: reader.result } : p
+                                        )
+                                    }));
+                                };
+                                reader.readAsDataURL(value);
+                                return { ...product, pictureFile: value, picturePreviewUrl: null };
+                            } else if (field === 'pictureFile' && value === null) {
+                                return { ...product, pictureFile: null, picturePreviewUrl: null };
+                            }
+                            if (field === 'productDescription' && value.length > 200) {
+                                value = value.substring(0, 200);
+                            }
+                            return { ...product, [field]: value };
+                        }
+                        return product;
+                    })
+                }));
+            };
+
+            handleHeaderInfoChange = (id, fieldName, value) => {
+                this.setState(prevState => ({
+                    headerInfoFields: prevState.headerInfoFields.map(field => {
+                        if (field.id === id) {
+                            return { ...field, [fieldName]: value };
+                        }
+                        return field;
+                    })
+                }));
+            };
+
+            addHeaderInfoField = () => {
+                const newId = `customField-${Date.now()}`;
+                this.setState(prevState => ({
+                    headerInfoFields: [
+                        ...prevState.headerInfoFields,
+                        { id: newId, label: this.t.newFieldLabel, value: '', type: 'text', removable: true, placeholder: this.t.newFieldValue }
+                    ]
+                }));
+            };
+
+            removeHeaderInfoField = (idToRemove) => {
+                this.setState(prevState => ({
+                    headerInfoFields: prevState.headerInfoFields.filter(field => field.id !== idToRemove)
+                }));
+            };
+
+            handleProductColumnLabelChange = (id, newLabel) => {
+                this.setState(prevState => ({
+                    productColumns: prevState.productColumns.map(column => {
+                        if (column.id === id) {
+                            return { ...column, label: newLabel };
+                        }
+                        return column;
+                    })
+                }));
+            };
+
+            removeProductColumn = (idToRemove) => {
+                // No need to check fixedColumnIds anymore as all are removable
+                this.setState(prevState => ({
+                    productColumns: prevState.productColumns.filter(column => column.id !== idToRemove),
+                    products: prevState.products.map(product => {
+                        const newProduct = { ...product };
+                        delete newProduct[idToRemove];
+                        return newProduct;
+                    })
+                }));
+            };
+
+            // New function to add a product column
+            addProductColumn = () => {
+                this.setState(prevState => {
+                    const newColumnId = `customColumn-${Date.now()}`;
+                    const newColumn = {
+                        id: newColumnId,
+                        label: `${translations[prevState.language].newColumn} ${prevState.productColumns.length + 1}`, // Adjusted length calculation
+                        type: 'textarea', // Default type for new columns
+                        removable: true,
+                        draggable: true,
+                        placeholder: `Enter ${translations[prevState.language].newColumn} data`
+                    };
+
+                    // Add the new column to all existing products
+                    const updatedProducts = prevState.products.map(product => ({
+                        ...product,
+                        [newColumnId]: '' // Initialize with empty string
+                    }));
+
+                    // Insert the new column before the 'unitPrice' column
+                    const unitPriceIndex = prevState.productColumns.findIndex(col => col.id === 'unitPrice');
+                    const newProductColumns = [
+                        ...prevState.productColumns.slice(0, unitPriceIndex),
+                        newColumn,
+                        ...prevState.productColumns.slice(unitPriceIndex)
+                    ];
+
+                    return {
+                        productColumns: newProductColumns,
+                        products: updatedProducts
+                    };
+                });
+            };
+
+
+            handleNoteChange = (id, text) => {
+                this.setState(prevState => ({
+                    notes: prevState.notes.map(note => 
+                        note.id === id ? { ...note, text } : note
+                    )
+                }));
+            };
+
+            addNote = () => {
+                this.setState(prevState => ({
+                    notes: [...prevState.notes, { id: Date.now(), text: '' }]
+                }));
+            };
+
+            removeNote = (id) => {
+                this.setState(prevState => ({
+                    notes: prevState.notes.filter(note => note.id !== id)
+                }));
+            };
+
+            openModalForEdit = (contextType, id, fieldName, currentValue, isNumber = false) => {
+                this.setState({
+                    isModalOpen: true,
+                    modalContent: currentValue,
+                    currentEditing: { 
+                        type: contextType, 
+                        id, 
+                        fieldName, 
+                        isNumber, 
+                        maxLength: (contextType === 'product' && fieldName === 'productDescription') ? 200 : undefined 
+                    },
+                    focusedFieldId: contextType === 'product' ? id : null
+                });
+            };
+
+            saveModalContent = () => {
+                const { currentEditing, modalContent } = this.state;
+                if (currentEditing) {
+                    let valueToSave = modalContent;
+                    if (currentEditing.isNumber) {
+                        if (currentEditing.fieldName === 'unitPrice' || currentEditing.fieldName === 'unit' || currentEditing.fieldName === 'itemNo') {
+                            valueToSave = parseFloat(modalContent) || 0;
+                        }
+                    } else {
+                        valueToSave = modalContent.trim();
+                        if (currentEditing.maxLength && valueToSave.length > currentEditing.maxLength) {
+                            valueToSave = valueToSave.substring(0, currentEditing.maxLength);
+                        }
+                    }
+
+                    if (currentEditing.type === 'product') {
+                        if (currentEditing.fieldName === 'label') {
+                            this.setState(prevState => ({
+                                products: prevState.products.map(p =>
+                                    p.id === currentEditing.id ? { ...p, label: valueToSave } : p
+                                )
+                            }));
+                        } else {
+                            this.handleProductChange(currentEditing.id, currentEditing.fieldName, valueToSave);
+                        }
+                    } else if (currentEditing.type === 'headerInfo') {
+                        this.handleHeaderInfoChange(currentEditing.id, currentEditing.fieldName, valueToSave);
+                    } else if (currentEditing.type === 'productColumn') {
+                        this.handleProductColumnLabelChange(currentEditing.id, valueToSave);
+                    }
+                }
+                this.setState({
+                    isModalOpen: false,
+                    modalContent: '',
+                    currentEditing: null,
+                    focusedFieldId: null
+                });
+            };
+
+            cancelModalEdit = () => {
+                this.setState({
+                    isModalOpen: false,
+                    modalContent: '',
+                    currentEditing: null,
+                    focusedFieldId: null
+                });
+            };
+
+            addProduct = () => {
+                this.setState(prevState => {
+                    const newId = prevState.products.length > 0 ? Math.max(...prevState.products.map(p => p.id)) + 1 : 1;
+                    const newItemNo = prevState.products.length > 0 ? Math.max(...prevState.products.map(p => p.itemNo || 0)) + 1 : 1; 
+                    const newProduct = {
+                        id: newId,
+                        label: `${translations[prevState.language].productName} ${newId}`,
+                        itemNo: newItemNo,
+                        pictureFile: null,
+                        picturePreviewUrl: null,
+                        designCode: '',
+                        title: '',
+                        gender: '',
+                        productName: '',
+                        productDescription: '',
+                        unitPrice: 0,
+                        unit: 0,
+                        totalPrice: 0,
+                        isBroken: false,
+                    };
+                    // Add empty values for all current product columns
+                    prevState.productColumns.forEach(column => {
+                        if (!newProduct.hasOwnProperty(column.id)) {
+                            newProduct[column.id] = ''; // Default empty string for new custom columns
+                        }
+                    });
+                    return { products: [...prevState.products, newProduct] };
+                });
+            };
+
+            addBreakRow = () => {
+                this.setState(prevState => {
+                    const newId = prevState.products.length > 0 ? Math.max(...prevState.products.map(p => p.id)) + 1 : 1;
+                    const newItemNo = prevState.products.length > 0 ? Math.max(...prevState.products.map(p => p.itemNo || 0)) + 1 : 1;
+                    const newBreakRow = {
+                        id: newId,
+                        label: translations[prevState.language].pageBreakLabel,
+                        itemNo: newItemNo,
+                        pictureFile: null,
+                        picturePreviewUrl: null,
+                        designCode: '',
+                        title: '',
+                        gender: '',
+                        productName: '',
+                        productDescription: '',
+                        unitPrice: 0,
+                        unit: 0,
+                        totalPrice: 0,
+                        isBroken: true,
+                    };
+                    return { products: [...prevState.products, newBreakRow] };
+                });
+            };
+
+            removeProduct = (id) => {
+                this.setState(prevState => {
+                    const updatedProducts = prevState.products.filter(product => product.id !== id);
+                    const removedProduct = prevState.products.find(p => p.id === id);
+                    if (removedProduct && removedProduct.picturePreviewUrl && removedProduct.picturePreviewUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(removedProduct.picturePreviewUrl);
+                    }
+                    return { products: updatedProducts };
+                });
+            };
+
+            getCurrencySymbol = () => {
+                switch (this.state.currency) {
+                    case 'USD': return '$';
+                    case 'EUR': return '€';
+                    case 'TL': return '₺';
+                    default: return '';
+                }
+            };
+
+            handleZoomIn = () => {
+                this.setState(prevState => ({
+                    zoomLevel: Math.min(prevState.zoomLevel + this.ZOOM_STEP, this.MAX_ZOOM)
+                }));
+            };
+
+            handleZoomOut = () => {
+                this.setState(prevState => ({
+                    zoomLevel: Math.max(prevState.zoomLevel - this.ZOOM_STEP, this.MIN_ZOOM)
+                }));
+            };
+
+            handleFontSizeIncrease = () => {
+                this.setState(prevState => ({
+                    fontSizeLevel: Math.min(prevState.fontSizeLevel + this.FONT_SIZE_STEP, this.MAX_FONT_SIZE)
+                }));
+            };
+
+            handleFontSizeDecrease = () => {
+                this.setState(prevState => ({
+                    fontSizeLevel: Math.max(prevState.fontSizeLevel - this.FONT_SIZE_STEP, this.MIN_FONT_SIZE)
+                }));
+            };
+
+            handleRowDragStart = (e, id) => {
+                this.setState({ draggedRowId: id });
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id.toString());
+            };
+
+            handleRowDragOver = (e, id) => {
+                e.preventDefault();
+                if (this.state.draggedRowId !== id) {
+                    this.setState({ dragOverRowId: id });
+                }
+            };
+
+            handleRowDragLeave = () => {
+                this.setState({ dragOverRowId: null });
+            };
+
+            handleRowDrop = (e, targetId) => {
+                e.preventDefault();
+                const sourceId = parseInt(e.dataTransfer.getData('text/plain'));
+                this.setState({ dragOverRowId: null });
+
+                if (sourceId === targetId) {
+                    this.setState({ draggedRowId: null });
+                    return;
+                }
+
+                this.setState(prevState => {
+                    const newProducts = [...prevState.products];
+                    const draggedIndex = newProducts.findIndex(p => p.id === sourceId);
+                    const targetIndex = newProducts.findIndex(p => p.id === targetId);
+
+                    if (draggedIndex === -1 || targetIndex === -1) {
+                        return { draggedRowId: null };
+                    }
+
+                    const [removed] = newProducts.splice(draggedIndex, 1);
+                    newProducts.splice(targetIndex, 0, removed);
+                    return { products: newProducts, draggedRowId: null };
+                });
+            };
+
+            handleRowDragEnd = () => {
+                this.setState({ draggedRowId: null, dragOverRowId: null });
+            };
+
+            handleSidebarRowDragStart = (e, id) => {
+                this.setState({ draggedSidebarRowId: id });
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id.toString());
+            };
+
+            handleSidebarRowDragOver = (e, id) => {
+                e.preventDefault();
+                if (this.state.draggedSidebarRowId !== id) {
+                    this.setState({ dragOverSidebarRowId: id });
+                }
+            };
+
+            handleSidebarRowDragLeave = () => {
+                this.setState({ dragOverSidebarRowId: null });
+            };
+
+            handleSidebarRowDrop = (e, targetId) => {
+                e.preventDefault();
+                const sourceId = parseInt(e.dataTransfer.getData('text/plain'));
+                this.setState({ dragOverSidebarRowId: null });
+
+                if (sourceId === targetId) {
+                    this.setState({ draggedSidebarRowId: null });
+                    return;
+                }
+
+                this.setState(prevState => {
+                    const newProducts = [...prevState.products];
+                    const draggedIndex = newProducts.findIndex(p => p.id === sourceId);
+                    const targetIndex = newProducts.findIndex(p => p.id === targetId);
+
+                    if (draggedIndex === -1 || targetIndex === -1) {
+                        return { draggedSidebarRowId: null };
+                    }
+
+                    const [removed] = newProducts.splice(draggedIndex, 1);
+                    newProducts.splice(targetIndex, 0, removed);
+                    return { products: newProducts, draggedSidebarRowId: null };
+                });
+            };
+
+            handleSidebarRowDragEnd = () => {
+                this.setState({ draggedSidebarRowId: null, dragOverSidebarRowId: null });
+            };
+
+            handleNoteDragStart = (e, id) => {
+                this.setState({ draggedNoteId: id });
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id.toString());
+            };
+
+            handleNoteDragOver = (e, id) => {
+                e.preventDefault();
+                if (this.state.draggedNoteId !== id) {
+                    this.setState({ dragOverNoteId: id });
+                }
+            };
+
+            handleNoteDragLeave = () => {
+                this.setState({ dragOverNoteId: null });
+            };
+
+            handleNoteDrop = (e, targetId) => {
+                e.preventDefault();
+                const sourceId = parseInt(e.dataTransfer.getData('text/plain'));
+                this.setState({ dragOverNoteId: null });
+
+                if (sourceId === targetId) {
+                    this.setState({ draggedNoteId: null });
+                    return;
+                }
+
+                this.setState(prevState => {
+                    const newNotes = [...prevState.notes];
+                    const draggedIndex = newNotes.findIndex(n => n.id === sourceId);
+                    const targetIndex = newNotes.findIndex(n => n.id === targetId);
+
+                    if (draggedIndex === -1 || targetIndex === -1) {
+                        return { draggedNoteId: null };
+                    }
+
+                    const [removed] = newNotes.splice(draggedIndex, 1);
+                    newNotes.splice(targetIndex, 0, removed);
+                    return { notes: newNotes, draggedNoteId: null };
+                });
+            };
+
+            handleNoteDragEnd = () => {
+                this.setState({ draggedNoteId: null, dragOverNoteId: null });
+            };
+
+            handleRowSelect = (id) => {
+                this.setState({ highlightedRowId: id });
+            };
+
+            toggleRowBreak = (id) => {
+                this.setState(prevState => ({
+                    products: prevState.products.map(product =>
+                        product.id === id ? { ...product, isBroken: !product.isBroken } : product
+                    )
+                }));
+            };
+
+            handleColumnDragStart = (e, id) => {
+                // All columns are draggable now, no need to check fixedColumnIds
+                this.setState({ draggedColumnId: id });
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id);
+            };
+
+            handleColumnDragOver = (e, id) => {
+                e.preventDefault();
+                // All columns are draggable now, no need to check fixedColumnIds
+                if (this.state.draggedColumnId === id) {
+                    return;
+                }
+                if (this.state.draggedColumnId !== id) {
+                    this.setState({ dragOverColumnId: id });
+                }
+            };
+
+            handleColumnDragLeave = () => {
+                this.setState({ dragOverColumnId: null });
+            };
+
+            handleColumnDrop = (e, targetId) => {
+                e.preventDefault();
+                const sourceId = e.dataTransfer.getData('text/plain');
+                this.setState({ dragOverColumnId: null });
+
+                if (sourceId === targetId) {
+                    this.setState({ draggedColumnId: null });
+                    return;
+                }
+
+                this.setState(prevState => {
+                    const newColumns = [...prevState.productColumns];
+                    const draggedIndex = newColumns.findIndex(col => col.id === sourceId);
+                    const targetIndex = newColumns.findIndex(col => col.id === targetId);
+
+                    if (draggedIndex === -1 || targetIndex === -1) {
+                        return prevState;
+                    }
+
+                    const [removed] = newColumns.splice(draggedIndex, 1);
+                    newColumns.splice(targetIndex, 0, removed);
+                    return { productColumns: newColumns, draggedColumnId: null };
+                });
+            };
+
+            handleColumnDragEnd = () => {
+                this.setState({ draggedColumnId: null, dragOverColumnId: null });
+            };
+
+            handleSidebarColumnDragStart = (e, id) => {
+                // All columns are draggable now, no need to check fixedColumnIds
+                this.setState({ draggedSidebarColumnId: id });
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', id);
+            };
+
+            handleSidebarColumnDragOver = (e, id) => {
+                e.preventDefault();
+                // All columns are draggable now, no need to check fixedColumnIds
+                if (this.state.draggedSidebarColumnId === id) {
+                    return;
+                }
+                if (this.state.draggedSidebarColumnId !== id) {
+                    this.setState({ dragOverSidebarColumnId: id });
+                }
+            };
+
+            handleSidebarColumnDragLeave = () => {
+                this.setState({ dragOverSidebarColumnId: null });
+            };
+
+            handleSidebarColumnDrop = (e, targetId) => {
+                e.preventDefault();
+                const sourceId = e.dataTransfer.getData('text/plain');
+                this.setState({ dragOverSidebarColumnId: null });
+
+                if (sourceId === targetId) {
+                    this.setState({ draggedSidebarColumnId: null });
+                    return;
+                }
+
+                this.setState(prevState => {
+                    const newColumns = [...prevState.productColumns];
+                    const draggedIndex = newColumns.findIndex(col => col.id === sourceId);
+                    const targetIndex = newColumns.findIndex(col => col.id === targetId);
+
+                    if (draggedIndex === -1 || targetIndex === -1) {
+                        return prevState;
+                    }
+
+                    const [removed] = newColumns.splice(draggedIndex, 1);
+                    newColumns.splice(targetIndex, 0, removed);
+                    return { productColumns: newColumns, draggedSidebarColumnId: null };
+                });
+            };
+
+            handleSidebarColumnDragEnd = () => {
+                this.setState({ draggedSidebarColumnId: null, dragOverSidebarColumnId: null });
+            };
+
+            generatePdf = async () => {
+                const { zoomLevel, showNotesPageBreak, products } = this.state;
+                const originalZoomLevel = zoomLevel;
+                const originalBodyOverflow = document.body.style.overflow;
+                const appWrapper = document.getElementById('app-wrapper');
+                const originalAppWrapperHeight = appWrapper.style.height;
+                const originalAppWrapperMinHeight = appWrapper.style.minHeight;
+
+                this.setState({ zoomLevel: 1.0 });
+                
+                document.body.style.overflow = 'visible';
+                appWrapper.style.height = 'auto';
+                appWrapper.style.minHeight = 'auto';
+
+                await new Promise(resolve => setTimeout(resolve, 100));
+
+                const elementsToHide = document.querySelectorAll('.side-menu, .download-buttons-container, .modal-overlay, .verification-icon-container, .image-remove-button, .add-product-table-button, .add-break-button, .notes-section .add-note-button, .notes-section .remove-note-button, .product-table .remove-button, .notes-page-break-indicator, .add-break-standalone-button');
+                elementsToHide.forEach(el => el.style.display = 'none');
+
+                const notesSection = document.querySelector('.notes-section');
+                const originalNotesSectionPageBreak = notesSection.style.pageBreakBefore;
+                if (showNotesPageBreak) {
+                    notesSection.style.pageBreakBefore = 'always';
+                }
+                
+                const replacedTextareas = [];
+                const textareas = document.querySelectorAll('.product-table textarea, .notes-section textarea');
+
+                textareas.forEach(textarea => {
+                    const div = document.createElement('div');
+                    div.innerText = textarea.value;
+                    const computedStyle = window.getComputedStyle(textarea);
+                    const styleProperties = [
+                        'font-size', 'font-family', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+                        'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+                        'border-top-style', 'border-right-style', 'border-bottom-style', 'border-left-style',
+                        'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+                        'width', 'min-height', 'white-space', 'word-wrap', 'line-height', 'box-sizing',
+                        'color', 'background-color', 'border-radius'
+                    ];
+                    styleProperties.forEach(prop => {
+                        div.style[prop] = computedStyle[prop];
+                    });
+                    div.style.height = 'auto';
+                    div.style.overflow = 'visible';
+                    div.style.resize = 'none';
+                    div.classList.add('pdf-content-replacement');
+                    textarea.parentNode.replaceChild(div, textarea);
+                    replacedTextareas.push({ original: textarea, replacement: div });
+                });
+
+                const headerInfoValues = document.querySelectorAll('.header-info .info-value');
+                const originalHeaderInfoStyles = [];
+                headerInfoValues.forEach(span => {
+                    originalHeaderInfoStyles.push({
+                        element: span,
+                        whiteSpace: span.style.whiteSpace,
+                        wordBreak: span.style.wordBreak,
+                        height: span.style.height,
+                        overflow: span.style.overflow
+                    });
+                    span.style.whiteSpace = 'normal';
+                    span.style.wordBreak = 'break-word';
+                    span.style.height = 'auto';
+                    span.style.overflow = 'visible';
+                    span.offsetHeight;
+                });
+
+                const thElements = document.querySelectorAll('.product-table th');
+                const originalThStyles = [];
+                thElements.forEach(th => {
+                    originalThStyles.push({
+                        element: th,
+                        position: th.style.position,
+                        top: th.style.top,
+                        zIndex: th.style.zIndex,
+                        cursor: th.style.cursor
+                    });
+                    th.style.position = 'static';
+                    th.style.top = 'auto';
+                    th.style.zIndex = 'auto';
+                    th.style.cursor = 'default';
+                });
+
+                const originalAppWrapperWidth = appWrapper.style.width;
+                const originalAppWrapperMaxWidth = appWrapper.style.maxWidth;
+                const mainContainer = document.querySelector('.container');
+                const originalContainerTransform = mainContainer.style.transform;
+                const originalContainerOverflow = mainContainer.style.overflow;
+                const productTable = document.querySelector('.product-table');
+                const originalProductTableMinWidth = productTable.style.minWidth;
+
+                appWrapper.style.width = 'fit-content'; 
+                appWrapper.style.maxWidth = 'none'; 
+                mainContainer.style.transform = 'scale(1)';
+                mainContainer.style.overflow = 'visible';
+                productTable.style.minWidth = 'auto';
+
+                const imageLoadPromises = products.map(product => {
+                    if (product.picturePreviewUrl) {
+                        return new Promise((resolve, reject) => {
+                            const img = new Image();
+                            img.onload = () => resolve();
+                            img.onerror = () => {
+                                console.warn(`Failed to load image for PDF: ${product.picturePreviewUrl}`);
+                                resolve(); 
+                            };
+                            img.src = product.picturePreviewUrl;
+                        });
+                    }
+                    return Promise.resolve(); 
+                });
+                await Promise.all(imageLoadPromises);
+
+                try {
+                    const canvas = await html2canvas(appWrapper, {
+                        scale: 2,
+                        useCORS: true,
+                        logging: true,
+                    });
+
+                    const pdf = new window.jspdf.jsPDF('l', 'mm', 'a4'); 
+                    const imgData = canvas.toDataURL('image/png');
+
+                    const imgWidth = pdf.internal.pageSize.getWidth(); 
+                    const pageHeight = pdf.internal.pageSize.getHeight(); 
+                    const imgHeight = canvas.height * imgWidth / canvas.width; 
+
+                    let heightLeft = imgHeight;
+                    let currentPage = 0; 
+                    const initialYOffset = 5;
+                    let currentY = initialYOffset;
+
+                    while (heightLeft > 0) {
+                        if (currentPage > 0) {
+                            pdf.addPage();
+                            currentY = 0;
+                        }
+                        pdf.addImage(imgData, 'PNG', 0, currentY, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                        currentPage++;
+                    }
+                    
+                    pdf.save('price-quotation.pdf');
+
+                } catch (error) {
+                    console.error("PDF oluşturulurken hata oluştu:", error);
+                } finally {
+                    elementsToHide.forEach(el => el.style.display = ''); 
+
+                    replacedTextareas.forEach(({ original, replacement }) => {
+                        replacement.parentNode.replaceChild(original, replacement);
+                    });
+
+                    originalHeaderInfoStyles.forEach(style => {
+                        style.element.style.whiteSpace = style.whiteSpace;
+                        style.element.style.wordBreak = style.wordBreak;
+                        style.element.style.height = style.height;
+                        style.element.style.overflow = style.overflow;
+                    });
+
+                    document.body.style.overflow = originalBodyOverflow;
+                    appWrapper.style.height = originalAppWrapperHeight;
+                    appWrapper.style.minHeight = originalAppWrapperMinHeight;
+
+                    appWrapper.style.width = originalAppWrapperWidth; 
+                    appWrapper.style.maxWidth = originalAppWrapperMaxWidth; 
+                    mainContainer.style.transform = originalContainerTransform;
+                    mainContainer.style.overflow = originalContainerOverflow;
+                    productTable.style.minWidth = originalProductTableMinWidth;
+
+                    originalThStyles.forEach(style => {
+                        style.element.style.position = style.position;
+                        style.element.style.top = style.top;
+                        style.element.style.zIndex = style.zIndex;
+                        style.element.style.cursor = style.cursor;
+                    });
+
+                    notesSection.style.pageBreakBefore = originalNotesSectionPageBreak;
+
+                    this.setState({ zoomLevel: originalZoomLevel });
+
+                    // Re-adjust all textareas after restoration
+                    // This is a bit tricky with class components and refs.
+                    // The child components (ProductTable, NotesSection) manage their own textareaRefs.
+                    // We might need a method on them to trigger re-adjustment.
+                    // For now, relying on componentDidUpdate in child components when relevant props change.
+                }
+            };
+
+            openWhatsappChat = () => {
+                const whatsappNumber = '19292167050';
+                const whatsappMessage = encodeURIComponent(`Merhaba, bir satış temsilcisiyle görüşmek istiyorum.`);
+                const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${whatsappMessage}`;
+                window.open(whatsappUrl, '_blank');
+            };
+
+            render() {
+                const {
+                    products, currency, taxRate, language, headerInfoFields, productColumns,
+                    isModalOpen, modalContent, currentEditing, showAlert, zoomLevel,
+                    fontSizeLevel, focusedFieldId, draggedRowId, dragOverRowId,
+                    draggedSidebarRowId, dragOverSidebarRowId, draggedNoteId,
+                    dragOverNoteId, highlightedRowId, showTotals, showNotesPageBreak,
+                    draggedColumnId, dragOverColumnId, draggedSidebarColumnId, dragOverSidebarColumnId, notes
+                } = this.state;
+
+                const t = translations[language];
+                const grandTotal = products.reduce((sum, product) => sum + product.totalPrice, 0);
+                const grandTotalWithTax = grandTotal * (1 + taxRate / 100);
+
+                return (
+                    <div id="app-wrapper" ref={this.appWrapperRef}>
+                        <SideMenu
+                            t={t}
+                            language={language}
+                            setLanguage={(lang) => this.setState({ language: lang })}
+                            headerInfoFields={headerInfoFields}
+                            handleHeaderInfoChange={this.handleHeaderInfoChange}
+                            addHeaderInfoField={this.addHeaderInfoField}
+                            removeHeaderInfoField={this.removeHeaderInfoField}
+                            productColumns={productColumns}
+                            handleProductColumnLabelChange={this.handleProductColumnLabelChange}
+                            removeProductColumn={this.removeProductColumn}
+                            products={products}
+                            handleRowSelect={this.handleRowSelect}
+                            toggleRowBreak={this.toggleRowBreak}
+                            currency={currency}
+                            setCurrency={(curr) => this.setState({ currency: curr })}
+                            zoomLevel={zoomLevel}
+                            handleZoomIn={this.handleZoomIn}
+                            handleZoomOut={this.handleZoomOut}
+                            fontSizeLevel={fontSizeLevel}
+                            handleFontSizeIncrease={this.handleFontSizeIncrease}
+                            handleFontSizeDecrease={this.handleFontSizeDecrease}
+                            showNotesPageBreak={showNotesPageBreak}
+                            setShowNotesPageBreak={(val) => this.setState({ showNotesPageBreak: val })}
+                            showTotals={showTotals}
+                            setShowTotals={(val) => this.setState({ showTotals: val })}
+                            openModalForEdit={this.openModalForEdit}
+                            draggedSidebarRowId={draggedSidebarRowId}
+                            dragOverSidebarRowId={dragOverSidebarRowId}
+                            handleSidebarRowDragStart={this.handleSidebarRowDragStart}
+                            handleSidebarRowDragOver={this.handleSidebarRowDragOver}
+                            handleSidebarRowDragLeave={this.handleSidebarRowDragLeave}
+                            handleSidebarRowDrop={this.handleSidebarRowDrop}
+                            handleSidebarRowDragEnd={this.handleSidebarRowDragEnd}
+                            draggedSidebarColumnId={draggedSidebarColumnId}
+                            dragOverSidebarColumnId={dragOverSidebarColumnId}
+                            handleSidebarColumnDragStart={this.handleSidebarColumnDragStart}
+                            handleSidebarColumnDragOver={this.handleSidebarColumnDragOver}
+                            handleSidebarColumnDragLeave={this.handleSidebarColumnDragLeave}
+                            handleSidebarColumnDrop={this.handleSidebarColumnDrop}
+                            handleSidebarColumnDragEnd={this.handleSidebarColumnDragEnd}
+                            highlightedRowId={highlightedRowId}
+                            openWhatsappChat={this.openWhatsappChat}
+                            addProductColumn={this.addProductColumn}
+                            ref={el => this.SideMenuRef = el} // Ref for SideMenu to access its internal refs
+                        />
+
+                        <div 
+                            className="container" 
+                            style={{ transform: `scale(${zoomLevel})` }}
+                        >
+                            <div className="header-section">
+                                <div className="main-logo-container">
+                                    <LussoLogo fillColor="#333" />
+                                </div>
+                                <div className="header-info">
+                                    {headerInfoFields.map(field => (
+                                        <span key={field.id} className="info-item">
+                                            <span className="info-label">{field.label}</span>
+                                            <span className="info-value">
+                                                {field.type === 'date' ? (field.value || 'DD.MM.YYYY') : (field.value || ' ')}
+                                            </span>
+                                        </span>
+                                    ))}
+                                </div>
+                                <h1>{t.appTitle}</h1>
+                            </div>
+
+                            <ProductTable
+                                t={t}
+                                products={products}
+                                productColumns={productColumns}
+                                handleProductChange={this.handleProductChange}
+                                openModalForEdit={this.openModalForEdit}
+                                focusedFieldId={focusedFieldId}
+                                getCurrencySymbol={this.getCurrencySymbol}
+                                removeProduct={this.removeProduct}
+                                addProduct={this.addProduct}
+                                addBreakRow={this.addBreakRow}
+                                draggedRowId={draggedRowId}
+                                dragOverRowId={dragOverRowId}
+                                handleRowDragStart={this.handleRowDragStart}
+                                handleRowDragOver={this.handleRowDragOver}
+                                handleRowDragLeave={this.handleRowDragLeave}
+                                handleRowDrop={this.handleRowDrop}
+                                handleRowDragEnd={this.handleRowDragEnd}
+                                highlightedRowId={highlightedRowId}
+                                draggedColumnId={draggedColumnId}
+                                dragOverColumnId={dragOverColumnId}
+                                handleColumnDragStart={this.handleColumnDragStart}
+                                handleColumnDragOver={this.handleColumnDragOver}
+                                handleColumnDragLeave={this.handleColumnDragLeave}
+                                handleColumnDrop={this.handleColumnDrop}
+                                handleColumnDragEnd={this.handleColumnDragEnd}
+                                fontSizeLevel={fontSizeLevel}
+                            />
+
+                            {showTotals && (
+                                <div className="total-section">
+                                    <div className="total-row">
+                                        <span>{t.grandTotal}:</span>
+                                        <strong>{this.getCurrencySymbol()}{grandTotal.toFixed(2)}</strong>
+                                    </div>
+
+                                    <div className="vat-group">
+                                        <label htmlFor="taxRate">{t.vatTaxRate}</label>
+                                        <input
+                                            type="number"
+                                            id="taxRate"
+                                            value={taxRate}
+                                            onChange={(e) => this.setState({ taxRate: parseFloat(e.target.value) || 0 })}
+                                            min="0"
+                                            max="100"
+                                        />
+                                    </div>
+
+                                    <div className="total-row grand-total-with-tax">
+                                        <span>{t.grandTotalWithTax}:</span>
+                                        <strong>{this.getCurrencySymbol()}{grandTotalWithTax.toFixed(2)}</strong>
+                                    </div>
+                                    <div style={{ display: 'flex', justifyContent: 'center', marginTop: '15px', marginBottom: '15px' }}>
+                                        <button className="add-break-standalone-button" onClick={this.addBreakRow}>
+                                            <svg viewBox="0 0 24 24" width="24" height="24" fill="white">
+                                                <path d="M4 11h16v2H4z"/>
+                                            </svg>
+                                            {t.addBreakButton}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {showNotesPageBreak && (
+                                <div className="notes-page-break-indicator">
+                                    --- {t.pageBreakLabel} ---
+                                </div>
+                            )}
+
+                            <NotesSection
+                                t={t}
+                                notes={notes}
+                                handleNoteChange={this.handleNoteChange}
+                                addNote={this.addNote}
+                                removeNote={this.removeNote}
+                                draggedNoteId={draggedNoteId}
+                                dragOverNoteId={dragOverNoteId}
+                                handleNoteDragStart={this.handleNoteDragStart}
+                                handleNoteDragOver={this.handleNoteDragOver}
+                                handleNoteDragLeave={this.handleNoteDragLeave}
+                                handleNoteDrop={this.handleNoteDrop}
+                                handleNoteDragEnd={this.handleNoteDragEnd}
+                                fontSizeLevel={fontSizeLevel}
+                            />
+
+                            <div className="download-buttons-container">
+                                <button className="action-button" onClick={this.generatePdf}>
+                                    <svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style={{marginRight: '8px'}}>
+                                        <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2ZM18 20H6V4H13V9H18V20ZM12 11C11.4477 11 11 11.4477 11 12V15C11 15.5523 11.4477 16 12 16H15C15.5523 16 16 15.5523 16 15V12C16 11.4477 15.5523 11 15 11H12ZM12 12H15V15H12V12Z" fill="white"/>
+                                    </svg>
+                                    {t.downloadPdfAndSend}
+                                </button>
+                            </div>
+                        </div>
+
+                        <Modal
+                            isOpen={isModalOpen}
+                            title={t.editField}
+                            content={modalContent}
+                            onContentChange={(val) => this.setState({ modalContent: val })}
+                            onSave={this.saveModalContent}
+                            onCancel={this.cancelModalEdit}
+                            currentEditing={currentEditing}
+                            t={t}
+                        />
+
+                        <AlertModal
+                            isOpen={showAlert}
+                            title={t.performanceAlertTitle}
+                            message={t.performanceAlertMessage}
+                            onLanguageChange={(lang) => this.setState({ language: lang, showAlert: false })}
+                            onClose={() => this.setState({ showAlert: false })}
+                            t={t}
+                        />
+                    </div>
+                );
+            }
+        }
+
+        // Render the React component into the 'root' div
+        ReactDOM.createRoot(document.getElementById('root')).render(<PriceQuotationApp />);
+    </script>
+
+</body>
+</html>

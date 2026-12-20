@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Try-On AI</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for a clean look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the app */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Style for the file input to make it look like a drop zone */
+        .file-drop-zone {
+            border: 2px dashed #cbd5e1;
+            transition: all 0.3s ease;
+        }
+        .file-drop-zone.dragover {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+        }
+        .file-drop-zone img {
+            max-height: 250px;
+        }
+        /* Custom loader animation */
+        .loader {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-5xl bg-white rounded-2xl shadow-lg p-6 md:p-10">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Virtual Try-On AI</h1>
+            <p class="text-gray-600 mt-2 max-w-2xl mx-auto">Upload a photo of a model and a clothing item. The AI will generate an image of the model wearing the garment.</p>
+        </div>
+
+        <!-- Image Upload Section -->
+        <div class="grid md:grid-cols-2 gap-8 mb-6">
+            <!-- Person Image Upload -->
+            <div class="flex flex-col items-center">
+                <h2 class="text-lg font-semibold mb-3 text-gray-700">1. Upload Model Image</h2>
+                <div id="person-drop-zone" class="file-drop-zone w-full p-4 rounded-lg text-center cursor-pointer bg-gray-50 hover:bg-gray-100">
+                    <input type="file" id="person-input" class="hidden" accept="image/*">
+                    <div id="person-preview">
+                        <img src="https://placehold.co/400x600/e2e8f0/94a3b8?text=Click+or+Drag%0AModel+Image" alt="Person Preview" class="mx-auto rounded-md object-contain">
+                    </div>
+                </div>
+            </div>
+            <!-- Clothing Image Upload -->
+            <div class="flex flex-col items-center">
+                <h2 class="text-lg font-semibold mb-3 text-gray-700">2. Upload Clothing Image</h2>
+                 <div id="clothing-drop-zone" class="file-drop-zone w-full p-4 rounded-lg text-center cursor-pointer bg-gray-50 hover:bg-gray-100">
+                    <input type="file" id="clothing-input" class="hidden" accept="image/*">
+                    <div id="clothing-preview">
+                        <img src="https://placehold.co/400x600/e2e8f0/94a3b8?text=Click+or+Drag%0AClothing+Image" alt="Clothing Preview" class="mx-auto rounded-md object-contain">
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Action Button -->
+        <div class="text-center my-6">
+            <button id="generate-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full hover:bg-blue-700 transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-300 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                Generate Try-On
+            </button>
+        </div>
+
+        <!-- Result Section -->
+        <div class="mt-8">
+            <h2 class="text-2xl font-bold text-center text-gray-800 mb-4">Result</h2>
+            <div id="result-container" class="w-full max-w-md mx-auto min-h-[300px] bg-gray-100 rounded-lg flex items-center justify-center p-4">
+                 <div id="loader" class="hidden loader"></div>
+                 <p id="result-placeholder" class="text-gray-500">The generated image will appear here</p>
+                 <img id="result-image" class="hidden rounded-md max-w-full max-h-[500px]" alt="Generated try-on image">
+            </div>
+            <div id="error-message" class="text-red-600 text-center mt-4 font-medium"></div>
+        </div>
+        
+        <!-- Examples Section -->
+        <div class="mt-10 border-t pt-6">
+            <h3 class="text-lg font-semibold text-center text-gray-700 mb-4">Or try with an example</h3>
+            <div id="examples" class="flex justify-center gap-4 md:gap-8 flex-wrap">
+                 <!-- Example 1 -->
+                <div class="example-item cursor-pointer group" data-person-url="https://images.pexels.com/photos/3777943/pexels-photo-3777943.jpeg?auto=compress&cs=tinysrgb&w=800" data-clothing-url="https://images.pexels.com/photos/1598507/pexels-photo-1598507.jpeg?auto=compress&cs=tinysrgb&w=800">
+                    <div class="flex gap-2">
+                        <img src="https://images.pexels.com/photos/3777943/pexels-photo-3777943.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Model example 1" class="w-20 h-20 object-cover rounded-md border-2 border-gray-300 group-hover:border-blue-500 transition">
+                        <img src="https://images.pexels.com/photos/1598507/pexels-photo-1598507.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Clothing example 1" class="w-20 h-20 object-cover rounded-md border-2 border-gray-300 group-hover:border-blue-500 transition">
+                    </div>
+                </div>
+                 <!-- Example 2 -->
+                <div class="example-item cursor-pointer group" data-person-url="https://images.pexels.com/photos/1848471/pexels-photo-1848471.jpeg?auto=compress&cs=tinysrgb&w=800" data-clothing-url="https://images.pexels.com/photos/2043590/pexels-photo-2043590.jpeg?auto=compress&cs=tinysrgb&w=800">
+                    <div class="flex gap-2">
+                        <img src="https://images.pexels.com/photos/1848471/pexels-photo-1848471.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Model example 2" class="w-20 h-20 object-cover rounded-md border-2 border-gray-300 group-hover:border-blue-500 transition">
+                        <img src="https://images.pexels.com/photos/2043590/pexels-photo-2043590.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Clothing example 2" class="w-20 h-20 object-cover rounded-md border-2 border-gray-300 group-hover:border-blue-500 transition">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- API Configuration ---
+        // IMPORTANT: We are using a CORS proxy to bypass browser security restrictions (CORS policy)
+        // that prevent the web page from directly calling the API on a different domain.
+        const API_URL = "https://corsproxy.io/?https://api.lightxeditor.com/api/v2/virtual-try-on";
+        
+        // Combine the provided API key parts.
+        const API_KEY_PART1 = "5d8d6450bdfe4b6884d0a1bce6eb879a";
+        const API_KEY_PART2 = "bc34e4ee11e04dfcb5e2ca8897b37894";
+        const API_KEY = `${API_KEY_PART1}_${API_KEY_PART2}`;
+
+        // --- DOM Element References ---
+        const personDropZone = document.getElementById('person-drop-zone');
+        const personInput = document.getElementById('person-input');
+        const personPreview = document.getElementById('person-preview').querySelector('img');
+
+        const clothingDropZone = document.getElementById('clothing-drop-zone');
+        const clothingInput = document.getElementById('clothing-input');
+        const clothingPreview = document.getElementById('clothing-preview').querySelector('img');
+
+        const generateBtn = document.getElementById('generate-btn');
+        const resultContainer = document.getElementById('result-container');
+        const resultImage = document.getElementById('result-image');
+        const loader = document.getElementById('loader');
+        const errorMessage = document.getElementById('error-message');
+        const resultPlaceholder = document.getElementById('result-placeholder');
+        const examplesContainer = document.getElementById('examples');
+
+        // --- State Management ---
+        let personFile = null;
+        let clothingFile = null;
+
+        // --- Helper Functions ---
+        
+        /**
+         * Converts a File object to a base64 encoded string.
+         * @param {File} file - The file to convert.
+         * @returns {Promise<string>} A promise that resolves with the base64 string (without the data URL prefix).
+         */
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => {
+                    // The API expects the raw base64 string, so we remove the data URL prefix.
+                    // e.g., "data:image/png;base64,iVBORw0KGgo..." -> "iVBORw0KGgo..."
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = error => reject(error);
+            });
+        }
+        
+        /**
+         * Fetches an image from a URL and converts it to a File object.
+         * @param {string} url - The URL of the image.
+         * @param {string} filename - The desired filename for the new File object.
+         * @returns {Promise<File>} A promise that resolves with the File object.
+         */
+        async function urlToFile(url, filename) {
+            const response = await fetch(url);
+            const data = await response.blob();
+            return new File([data], filename, { type: data.type });
+        }
+
+
+        /**
+         * Handles the file selection and preview update for an image input.
+         * @param {File} file - The selected file.
+         * @param {HTMLImageElement} previewElement - The <img> element for the preview.
+         * @returns {File} The selected file.
+         */
+        function handleFileSelect(file, previewElement) {
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewElement.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+                return file;
+            }
+            return null;
+        }
+
+        // --- Event Listeners Setup ---
+
+        // Setup for Person Image Input
+        personDropZone.addEventListener('click', () => personInput.click());
+        personInput.addEventListener('change', (e) => {
+            personFile = handleFileSelect(e.target.files[0], personPreview);
+        });
+
+        // Setup for Clothing Image Input
+        clothingDropZone.addEventListener('click', () => clothingInput.click());
+        clothingInput.addEventListener('change', (e) => {
+            clothingFile = handleFileSelect(e.target.files[0], clothingPreview);
+        });
+        
+        // Setup Drag and Drop for both zones
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            personDropZone.addEventListener(eventName, preventDefaults, false);
+            clothingDropZone.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            personDropZone.addEventListener(eventName, () => personDropZone.classList.add('dragover'), false);
+            clothingDropZone.addEventListener(eventName, () => clothingDropZone.classList.add('dragover'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            personDropZone.addEventListener(eventName, () => personDropZone.classList.remove('dragover'), false);
+            clothingDropZone.addEventListener(eventName, () => clothingDropZone.classList.remove('dragover'), false);
+        });
+
+        personDropZone.addEventListener('drop', (e) => {
+            personFile = handleFileSelect(e.dataTransfer.files[0], personPreview);
+        });
+
+        clothingDropZone.addEventListener('drop', (e) => {
+            clothingFile = handleFileSelect(e.dataTransfer.files[0], clothingPreview);
+        });
+        
+        // Event listener for example items
+        examplesContainer.addEventListener('click', async (e) => {
+            const exampleItem = e.target.closest('.example-item');
+            if (!exampleItem) return;
+
+            const personUrl = exampleItem.dataset.personUrl;
+            const clothingUrl = exampleItem.dataset.clothingUrl;
+
+            try {
+                // Show temporary placeholders
+                personPreview.src = 'https://placehold.co/400x600/e2e8f0/94a3b8?text=Loading...';
+                clothingPreview.src = 'https://placehold.co/400x600/e2e8f0/94a3b8?text=Loading...';
+
+                // Fetch images and create file objects
+                personFile = await urlToFile(personUrl, 'person_example.jpg');
+                clothingFile = await urlToFile(clothingUrl, 'clothing_example.jpg');
+
+                // Update previews with actual images
+                handleFileSelect(personFile, personPreview);
+                handleFileSelect(clothingFile, clothingPreview);
+
+            } catch (error) {
+                console.error('Failed to load example images:', error);
+                errorMessage.textContent = 'Could not load example images. Please check the console.';
+                // Reset to default placeholders
+                personPreview.src = 'https://placehold.co/400x600/e2e8f0/94a3b8?text=Click+or+Drag%0AModel+Image';
+                clothingPreview.src = 'https://placehold.co/400x600/e2e8f0/94a3b8?text=Click+or+Drag%0AClothing+Image';
+            }
+        });
+
+
+        // --- Main Application Logic ---
+        
+        generateBtn.addEventListener('click', async () => {
+            // 1. Validate inputs
+            if (!personFile || !clothingFile) {
+                errorMessage.textContent = 'Please upload both a model and a clothing image.';
+                return;
+            }
+
+            // 2. Reset UI for new request
+            errorMessage.textContent = '';
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            resultImage.classList.add('hidden');
+            resultPlaceholder.classList.add('hidden');
+            loader.classList.remove('hidden');
+
+            try {
+                // NOTE: The LightX API documentation specifies using multipart/form-data.
+                // We will use that instead of the base64 JSON payload from the Python example,
+                // as it's the correct format for the specified API URL.
+                
+                const formData = new FormData();
+                formData.append('model_image', personFile);
+                formData.append('garment_image', clothingFile);
+
+                // 4. Make the API request
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        // The 'Authorization' header is typically used for API keys.
+                        'Authorization': `Bearer ${API_KEY}`,
+                        // Content-Type is set automatically by the browser for FormData.
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ message: 'An unknown error occurred.' }));
+                    throw new Error(`API Error: ${response.status} ${response.statusText}. ${errorData.message || ''}`);
+                }
+                
+                const resultBlob = await response.blob();
+                
+                // 5. Process the successful response
+                if (resultBlob.type.startsWith('image/')) {
+                    const imageUrl = URL.createObjectURL(resultBlob);
+                    resultImage.src = imageUrl;
+                    resultImage.classList.remove('hidden');
+                } else {
+                     throw new Error('API response was not a valid image.');
+                }
+                
+            } catch (error) {
+                console.error('API Request Failed:', error);
+                errorMessage.textContent = `Error: ${error.message}`;
+                resultPlaceholder.classList.remove('hidden');
+            } finally {
+                // 6. Restore UI state
+                loader.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Try-On';
+            }
+        });
+    </script>
+</body>
+</html>
+

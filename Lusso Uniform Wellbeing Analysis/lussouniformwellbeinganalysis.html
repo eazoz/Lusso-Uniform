@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Çalışan Esenlik Analizi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- React & ReactDOM CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX transformation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- html2canvas CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- jsPDF CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .header-gradient {
+            background: linear-gradient(to bottom, #317bff 25%, #288cff 90%);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Import React hooks
+        const { useState, useEffect } = React;
+
+        // Survey questions data for Turkish
+        const surveyQuestionsDataTR = [
+          {
+            category: "Fiziksel Esenlik",
+            questions: [
+              { id: "q1", text: "Genel fiziksel sağlığınızı nasıl değerlendirirsiniz?" },
+              { id: "q2", text: "Yeterli ve kaliteli uyku alabiliyor musunuz?" },
+              { id: "q3", text: "Düzenli fiziksel aktivite (egzersiz) yapabiliyor musunuz?" },
+            ],
+          },
+          {
+            category: "Duygusal Esenlik",
+            questions: [
+              { id: "q4", text: "Günlük stresi yönetme becerinizi nasıl değerlendirirsiniz?" },
+              { id: "q5", text: "İş yerinde olumlu bir ruh haline sahip olduğunuzu ne sıklıkta hissedersiniz?" },
+              { id: "q6", text: "Duygusal zorluklarla karşılaştığınızda kendinizi desteklenmiş hissediyor musunuz?" },
+            ],
+          },
+          {
+            category: "Zihinsel/Entelektüel Esenlik",
+            questions: [
+              { id: "q7", text: "İşinizde kendinizi zihinsel olarak zorlanmış ve gelişiyor hissediyor musunuz?" },
+              { id: "q8", text: "Problem çözme becerilerinizi ve yaratıcılığınızı işinizde ne kadar kullanabiliyorsunuz?" },
+              { id: "q9", text: "Yeni bilgiler öğrenme ve kendinizi geliştirmeye ayıracak yeterli zaman ve kaynağa sahip misiniz?" },
+            ],
+          },
+          {
+            category: "Sosyal Esenlik",
+            questions: [
+              { id: "q10", text: "İş arkadaşlarınızla olan ilişkilerinizin kalitesini nasıl değerlendirirsiniz?" },
+              { id: "q11", text: "İş yerinde kendinizi ait hissediyor musunuz?" },
+              { id: "q12", text: "Yöneticileriniz ve çalışma arkadaşlarınızdan destek gördüğünüzü düşünüyor musunuz?" },
+            ],
+          },
+          {
+            category: "Mesleki Esenlik",
+            questions: [
+              { id: "q13", text: "Yaptığınız işten ne kadar tatmin oluyorsunuz?" },
+              { id: "q14", text: "Kariyer hedeflerinizle ilgili şirket içinde gelişim fırsatları bulabildiğinizi düşünüyor musunuz?" },
+              { id: "q15", text: "İş-yaşam dengenizin yeterli düzeyde olduğunu düşünüyor musunuz?" },
+            ],
+          },
+          {
+            category: "Finansal Esenlik",
+            questions: [
+              { id: "q16", text: "Finansal durumunuzla ilgili ne kadar güvende hissediyorsunuz?" },
+              { id: "q17", text: "Geleceğe yönelik finansal hedefler belirleyip bu hedeflere ulaşma konusunda kendinize güveniyor musunuz?" },
+            ],
+          },
+          {
+            category: "Manevi Esenlik",
+            questions: [
+              { id: "q18", text: "Hayatta bir amaç ve anlam bulduğunuzu hissediyor musunuz?" },
+              { id: "q19", text: "Kendi değerlerinizle uyumlu bir yaşam sürdüğünüzü hissediyor musunuz?" },
+            ],
+          },
+          {
+            category: "Çevresel Esenlik",
+            questions: [
+              { id: "q20", text: "İş yerinizin fiziksel ortamının (temizlik, düzen, konfor vb.) esenliğinize katkısını nasıl değerlendirirsiniz?" },
+              { id: "q21", text: "Şirketinizin çevresel sürdürülebilirlik çabaları hakkında bilgi sahibi misiniz ve bu çabaları destekliyor musunuz?" },
+              { id: "q22", text: "İş yerinizde doğal ışık, bitkiler gibi unsurların bulunması esenliğinizi nasıl etkiliyor?" },
+            ],
+          },
+          {
+            category: "Kültürel Esenlik",
+            questions: [
+              { id: "q23", text: "Şirket kültürünüzün çeşitliliğe ve farklılıklara ne kadar açık olduğunu düşünüyorsunuz?" },
+              { id: "q24", text: "Kendi kültürel kimliğinizi iş yerinde özgürce ifade edebildiğinizi hissediyor musunuz?" },
+              { id: "q25", text: "İş yerinde farklı kültürel bakış açılarına sahip insanlarla etkileşim kurma fırsatınız oluyor mu ve bu etkileşimler sizi nasıl etkiliyor?" },
+            ],
+          },
+        ];
+
+        // Survey questions data for English
+        const surveyQuestionsDataEN = [
+          {
+            category: "Physical Well-being",
+            questions: [
+              { id: "q1", text: "How would you rate your overall physical health?" },
+              { id: "q2", text: "Are you able to get enough quality sleep?" },
+              { id: "q3", text: "Do you engage in regular physical activity (exercise)?" },
+            ],
+          },
+          {
+            category: "Emotional Well-being",
+            questions: [
+              { id: "q4", text: "How would you rate your ability to manage daily stress?" },
+              { id: "q5", text: "How often do you feel you have a positive mood at work?" },
+              { id: "q6", text: "Do you feel supported when facing emotional challenges?" },
+            ],
+          },
+          {
+            category: "Intellectual Well-being",
+            questions: [
+              { id: "q7", text: "Do you feel mentally challenged and growing in your work?" },
+              { id: "q8", text: "How much are you able to use your problem-solving skills and creativity in your job?" },
+              { id: "q9", text: "Do you have enough time and resources to learn new things and develop yourself?" },
+            ],
+          },
+          {
+            category: "Social Well-being",
+            questions: [
+              { id: "q10", text: "How would you rate the quality of your relationships with colleagues?" },
+              { id: "q11", text: "Do you feel a sense of belonging at your workplace?" },
+              { id: "q12", text: "Do you feel supported by your managers and colleagues?" },
+            ],
+          },
+          {
+            category: "Occupational Well-being",
+            questions: [
+              { id: "q13", text: "How satisfied are you with your current job?" },
+              { id: "q14", text: "Do you feel you have opportunities for career growth within the company?" },
+              { id: "q15", text: "Do you feel your work-life balance is adequate?" },
+            ],
+          },
+          {
+            category: "Financial Well-being",
+            questions: [
+              { id: "q16", text: "How secure do you feel about your financial situation?" },
+              { id: "q17", text: "Do you feel confident in setting and achieving your future financial goals?" },
+            ],
+          },
+          {
+            category: "Spiritual Well-being",
+            questions: [
+              { id: "q18", text: "Do you feel a sense of purpose and meaning in life?" },
+              { id: "q19", text: "Do you feel you are living a life aligned with your personal values?" },
+            ],
+          },
+          {
+            category: "Environmental Well-being",
+            questions: [
+              { id: "q20", text: "How would you rate the contribution of your workplace's physical environment (cleanliness, order, comfort, etc.) to your well-being?" },
+              { id: "q21", text: "Are you aware of your company's environmental sustainability efforts and do you support them?" },
+              { id: "q22", text: "How do elements like natural light and plants in your workplace affect your well-being?" },
+            ],
+          },
+          {
+            category: "Cultural Well-being",
+            questions: [
+              { id: "q23", text: "How open do you think your company culture is to diversity and differences?" },
+              { id: "q24", text: "Do you feel you can freely express your cultural identity at work?" },
+              { id: "q25", text: "Do you have opportunities to interact with people from different cultural backgrounds at work, and how do these interactions affect you?" },
+            ],
+          },
+        ];
+
+        const answerOptionsTR = [
+          { value: "1", label: "Kötü" },
+          { value: "2", label: "Pek İyi Değil" },
+          { value: "3", label: "Orta" },
+          { value: "4", label: "İyi" },
+          { value: "5", label: "Çok İyi" },
+        ];
+
+        const answerOptionsEN = [
+          { value: "1", label: "Poor" },
+          { value: "2", label: "Not Good" },
+          { value: "3", label: "Average" },
+          { value: "4", label: "Good" },
+          { value: "5", label: "Excellent" },
+        ];
+
+        // Component for a single survey question
+        const SurveyQuestion = ({ question, selectedAnswer, onAnswerChange, currentAnswerOptions }) => {
+          const isAnswered = selectedAnswer !== undefined;
+
+          return (
+            <div className={`mb-6 p-4 border rounded-lg shadow-sm transition-all duration-300 ${isAnswered ? 'border-green-500 bg-green-50' : 'border-gray-200 bg-white'}`}>
+              <div className="flex items-center mb-3">
+                <h3 className="text-lg font-semibold text-gray-800 flex-grow">{question.text}</h3>
+                {isAnswered && (
+                  <svg className="w-6 h-6 text-green-600 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-3">
+                {currentAnswerOptions.map((option) => (
+                  <label key={option.value} className="inline-flex items-center cursor-pointer">
+                    <input
+                      type="radio"
+                      name={question.id}
+                      value={option.value}
+                      checked={selectedAnswer === option.value}
+                      onChange={(e) => onAnswerChange(question.id, e.target.value)}
+                      className="form-radio h-4 w-4 text-blue-600 border-gray-300 focus:ring-blue-500 rounded-full"
+                    />
+                    <span className="ml-2 text-gray-700 text-sm">{option.label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          );
+        };
+
+        // Main App Component
+        const App = () => {
+          const [language, setLanguage] = useState('tr'); // 'tr' for Turkish, 'en' for English
+          const [demographics, setDemographics] = useState({
+            title: '',
+            age: '',
+            gender: '',
+            companyLocation: '', // Added companyLocation to demographics state
+          });
+          const [answers, setAnswers] = useState({});
+          const [finalThoughts, setFinalThoughts] = useState('');
+          const [isSurveyCompleted, setIsSurveyCompleted] = useState(false);
+          const [scoreData, setScoreData] = useState(null);
+          const [currentPage, setCurrentPage] = useState(0); // 0: Demographics, 1: Survey, 2: Final Thoughts, 3: Results
+
+          const currentSurveyQuestionsData = language === 'tr' ? surveyQuestionsDataTR : surveyQuestionsDataEN;
+          const currentAnswerOptions = language === 'tr' ? answerOptionsTR : answerOptionsEN;
+
+          // Labels and texts based on selected language
+          const texts = {
+            tr: {
+              title: "Esenlik Analizi", // Updated title
+              subtitle: "Çalışan Esenliği Değerlendirme Sistemi",
+              demographicsTitle: "Esenlik Analizi: Demografik Bilgiler", // Updated title
+              unvan: "Unvan:",
+              age: "Yaş:",
+              gender: "Cinsiyet:",
+              companyLocation: "Şirket Konumu:",
+              select: "Seçiniz",
+              female: "Kadın",
+              male: "Erkek",
+              preferNotToSay: "Belirtmek İstemiyorum",
+              startSurvey: "Ankete Başla",
+              surveyTitle: "Esenlik Analizi", // Updated title
+              back: "Geri",
+              finalThoughtsAndFinish: "Son Düşünceler & Bitir",
+              finalThoughtsTitle: "Son Düşünceleriniz",
+              finalThoughtsPlaceholder: "Esenlik anketimizle ilgili ek yorumlarınızı, önerilerinizi veya düşüncelerinizi buraya yazabilirsiniz...",
+              completeSurvey: "Anketi Tamamla",
+              surveyResultsTitle: "Anket Sonuçlarınız",
+              demographicsInfo: "Demografik Bilgiler",
+              notSpecified: "Belirtilmedi",
+              wellbeingScore: "Esenlik Puanınız",
+              totalScore: "Toplam Puan:",
+              downloadPdf: "PDF Olarak İndir",
+              surveyAnswers: "Anket Cevaplarınız",
+              finalThoughtsSection: "Son Düşünceler",
+              noFinalThoughts: "Çalışan tarafından ek yorum yapılmamıştır.",
+              alertAllQuestions: "Lütfen tüm soruları yanıtladığınızdan emin olun.",
+              lowWellbeing: "Düşük Esenlik Düzeyi: Esenlik alanlarında önemli iyileştirmeler gerekmektedir.",
+              mediumWellbeing: "Orta Esenlik Düzeyi: Bazı alanlarda iyileşme potansiyeli bulunmaktadır.",
+              goodWellbeing: "İyi Esenlik Düzeyi: Genel olarak esenlik durumunuz iyi, ancak belirli alanlarda küçük iyileştirmeler yapılabilir.",
+              highWellbeing: "Çok Yüksek Esenlik Düzeyi: Esenlik alanlarında çok güçlü bir durumdasınız. Tebrikler!",
+              pdfFileName: "esenlik_analizi_sonuclari.pdf", // Updated PDF file name
+              restartSurvey: "Anketi Yeniden Başlat"
+            },
+            en: {
+              title: "Well-being Analysis", // Updated title
+              subtitle: "Employee Well-being Assessment System",
+              demographicsTitle: "Well-being Analysis: Demographic Information", // Updated title
+              unvan: "Title:",
+              age: "Age:",
+              gender: "Gender:",
+              companyLocation: "Company Location:",
+              select: "Select",
+              female: "Female",
+              male: "Male",
+              preferNotToSay: "Prefer Not to Say",
+              startSurvey: "Start Survey",
+              surveyTitle: "Well-being Analysis", // Updated title
+              back: "Back",
+              finalThoughtsAndFinish: "Final Thoughts & Finish",
+              finalThoughtsTitle: "Your Final Thoughts",
+              finalThoughtsPlaceholder: "You can write your additional comments, suggestions, or thoughts about our well-being survey here...",
+              completeSurvey: "Complete Survey",
+              surveyResultsTitle: "Your Survey Results",
+              demographicsInfo: "Demographic Information",
+              notSpecified: "Not Specified",
+              wellbeingScore: "Your Well-being Score",
+              totalScore: "Total Score:",
+              downloadPdf: "Download as PDF",
+              surveyAnswers: "Your Survey Answers",
+              finalThoughtsSection: "Final Thoughts",
+              noFinalThoughts: "No additional comments provided by the employee.",
+              alertAllQuestions: "Please make sure you have answered all questions.",
+              lowWellbeing: "Low Well-being Level: Significant improvements are needed in well-being areas.",
+              mediumWellbeing: "Medium Well-being Level: There is potential for improvement in some areas.",
+              goodWellbeing: "Good Well-being Level: Overall well-being is good, but minor improvements can be made in certain areas.",
+              highWellbeing: "Very High Well-being Level: You are in a very strong state in terms of well-being. Congratulations!",
+              pdfFileName: "wellbeing_analysis_results.pdf", // Updated PDF file name
+              restartSurvey: "Restart Survey"
+            }
+          };
+
+          const currentTexts = texts[language];
+
+          // Calculate total number of questions for completion check
+          const totalQuestionsCount = currentSurveyQuestionsData.reduce((acc, cat) => acc + cat.questions.length, 0);
+
+          // Handle demographic input changes
+          const handleDemographicChange = (e) => {
+            const { name, value } = e.target;
+            setDemographics((prev) => ({ ...prev, [name]: value }));
+          };
+
+          // Handle survey answer changes
+          const handleAnswerChange = (questionId, value) => {
+            setAnswers((prev) => ({ ...prev, [questionId]: value }));
+          };
+
+          // Check if all survey questions are answered
+          const allQuestionsAnswered = Object.keys(answers).length === totalQuestionsCount &&
+                                        Object.values(answers).every(answer => answer !== undefined && answer !== '');
+
+          // Calculate score
+          const calculateScore = () => {
+            let totalScore = 0;
+            Object.values(answers).forEach((value) => {
+              totalScore += parseInt(value, 10);
+            });
+
+            const maxPossibleScore = totalQuestionsCount * 5;
+            const minPossibleScore = totalQuestionsCount * 1;
+            const normalizedScore = ((totalScore - minPossibleScore) / (maxPossibleScore - minPossibleScore)) * 100;
+
+            let scoreInterpretation = "";
+            if (normalizedScore < 30) {
+              scoreInterpretation = currentTexts.lowWellbeing;
+            } else if (normalizedScore < 60) {
+              scoreInterpretation = currentTexts.mediumWellbeing;
+            } else if (normalizedScore < 85) {
+              scoreInterpretation = currentTexts.goodWellbeing;
+            } else {
+              scoreInterpretation = currentTexts.highWellbeing;
+            }
+
+            return {
+              totalScore,
+              maxPossibleScore,
+              normalizedScore: normalizedScore.toFixed(2),
+              scoreInterpretation,
+            };
+          };
+
+          // Handle survey submission
+          const handleSubmitSurvey = () => {
+            if (allQuestionsAnswered) {
+              const calculatedScore = calculateScore();
+              setScoreData(calculatedScore);
+              setIsSurveyCompleted(true);
+              setCurrentPage(3); // Go to results page
+            } else {
+              alert(currentTexts.alertAllQuestions);
+            }
+          };
+
+          // Handle PDF download
+          const downloadPdf = () => {
+            const input = document.getElementById('survey-results-content');
+            if (!input) {
+              console.error("Results content not found for PDF generation.");
+              return;
+            }
+
+            // Get the download button element
+            const downloadButton = document.getElementById('download-pdf-button');
+            if (downloadButton) {
+                downloadButton.style.display = 'none'; // Temporarily hide the button
+            }
+
+            // Temporarily adjust styles for PDF generation if needed (e.g., hide scrollbars)
+            const originalOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+
+            // Use window.html2canvas and window.jsPDF
+            if (window.html2canvas && window.jspdf) {
+              window.html2canvas(input, {
+                scale: 2, // Increase scale for better quality PDF
+                useCORS: true, // If any external images are used (not in this case, but good practice)
+              }).then((canvas) => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4'); // Correct way to instantiate jsPDF
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 297; // A4 height in mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                // Add the logo to the PDF
+                const logoSvgString = `<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 20010904//EN"
+ "http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd">
+<svg version="1.0" xmlns="http://www.w3.org/2000/svg"
+ width="597.000000pt" height="525.000000pt" viewBox="0 0 597.000000 525.000000"
+ preserveAspectRatio="xMidYMid meet">
+
+<g transform="translate(0.000000,525.000000) scale(0.100000,-0.100000)"
+fill="#FFFFFF" stroke="none"> <!-- Changed fill to #FFFFFF for PDF -->
+<path d="M3375 5132 c-16 -37 -95 -211 -176 -387 -541 -1180 -982 -1991 -1494
+-2753 -115 -172 -310 -464 -432 -650 l-221 -336 -134 -17 c-392 -49 -643 -148
+-823 -324 -64 -62 -85 -105 -85 -172 0 -155 229 -266 449 -219 221 47 439 225
+639 522 l41 61 178 12 c98 7 259 21 358 31 645 68 1355 84 2270 49 690 -26
+1296 -103 1797 -230 66 -16 122 -28 124 -26 6 6 -245 82 -416 126 -693 180
+-1623 271 -2766 271 -441 0 -630 -7 -1004 -40 -376 -32 -434 -35 -425 -19 51
+86 288 456 445 694 206 314 376 590 527 860 389 692 776 1536 1119 2439 66
+173 81 228 29 108z m-2491 -4363 c-82 -104 -232 -240 -310 -281 -75 -39 -167
+-68 -219 -68 -47 0 -131 28 -161 53 -23 20 -25 26 -15 45 22 41 136 124 246
+177 131 65 363 129 478 134 l28 1 -47 -61z"/>
+<path d="M4542 2485 c-12 -9 -29 -29 -37 -45 -18 -34 -20 -137 -4 -210 6 -28
+9 -53 7 -56 -3 -2 -58 -15 -124 -28 -161 -33 -243 -60 -292 -96 -61 -44 -78
+-30 -85 69 -4 42 -9 102 -13 134 l-7 57 57 0 c43 0 64 -5 87 -22 44 -33 118
+-32 153 1 35 33 36 88 2 120 -30 28 -166 61 -253 61 -114 0 -189 -53 -200
+-141 -3 -22 0 -80 7 -129 11 -75 11 -92 -1 -106 -37 -44 -386 -254 -423 -254
+-18 0 -18 7 -14 113 4 94 9 121 32 168 18 40 26 72 26 112 0 48 -4 58 -26 76
+-15 12 -38 21 -53 21 -37 0 -87 -34 -107 -72 -18 -34 -77 -92 -249 -242 -194
+-171 -280 -236 -310 -236 -33 0 -37 -13 55 200 72 168 94 217 131 282 25 46
+16 69 -41 98 -77 39 -122 21 -136 -55 -7 -40 -94 -259 -154 -390 -76 -165 -12
+-295 146 -295 87 1 122 23 380 246 l142 122 4 -97 c5 -122 30 -174 98 -208 39
+-20 50 -21 85 -12 74 21 337 164 432 235 17 13 37 24 44 24 25 0 -30 -45 -171
+-140 -80 -53 -163 -117 -186 -142 -54 -58 -78 -122 -72 -189 6 -62 30 -97 89
+-127 38 -21 54 -23 124 -19 93 6 155 27 279 97 93 52 91 52 117 8 15 -27 95
+-70 158 -84 89 -21 246 -18 327 7 136 42 220 111 260 214 22 58 15 196 -13
+278 l-20 57 41 11 c23 5 73 19 112 30 38 10 73 19 77 19 3 0 3 -31 0 -70 -5
+-61 -3 -75 21 -123 44 -91 118 -127 261 -127 159 0 277 51 395 170 83 83 132
+169 151 264 21 101 -19 193 -104 239 -37 19 -57 22 -167 22 -111 0 -135 -3
+-213 -29 -49 -16 -143 -60 -210 -99 -67 -38 -145 -78 -174 -88 -68 -23 -244
+-71 -248 -67 -10 12 -76 206 -81 239 l-7 41 69 -35 c38 -19 81 -36 94 -38 39
+-5 68 17 80 60 18 67 -14 113 -91 127 -18 4 -56 18 -83 31 -64 32 -143 40
+-174 18z m1136 -331 c21 -14 23 -21 18 -57 -16 -96 -116 -219 -221 -270 -95
+-47 -216 -56 -272 -21 -27 17 -30 54 -11 118 15 48 121 165 184 202 87 51 245
+65 302 28z m-1100 -154 c2 -11 -24 -28 -84 -55 -107 -48 -233 -123 -296 -175
+-37 -32 -47 -36 -52 -24 -10 25 -7 124 4 145 20 37 119 71 325 113 82 17 99
+16 103 -4z m85 -227 c25 -90 27 -105 17 -148 -12 -52 -59 -96 -136 -125 -111
+-44 -324 -25 -332 28 -4 28 79 117 157 169 67 45 239 132 262 133 11 0 21 -18
+32 -57z m-673 -77 c0 -84 -15 -101 -141 -166 -77 -40 -116 -53 -160 -57 -55
+-5 -59 -4 -59 15 0 32 60 85 201 178 71 47 131 89 134 95 14 22 25 -6 25 -65z"/>
+<path d="M3498 660 c-85 -25 -138 -112 -138 -224 0 -155 93 -251 223 -232 65
+10 108 42 140 105 49 98 29 252 -41 314 -43 39 -124 55 -184 37z m111 -76 c34
+-24 51 -74 51 -149 0 -107 -37 -165 -105 -165 -68 0 -105 58 -105 165 0 107
+37 165 105 165 17 0 41 -7 54 -16z"/>
+<path d="M1250 485 c0 -197 8 -233 59 -260 75 -39 176 -27 226 25 l30 31 3
+190 3 189 -30 0 -31 0 0 -142 c-1 -158 -9 -213 -37 -233 -26 -21 -87 -18 -114
+4 -23 19 -24 24 -27 195 l-3 176 -40 0 -39 0 0 -175z"/>
+<path d="M1850 435 l0 -225 35 0 35 0 2 160 3 159 98 -159 99 -160 39 0 39 0
+0 225 0 225 -30 0 -29 0 -3 -155 -3 -156 -95 155 -95 155 -47 1 -48 0 0 -225z"/>
+<path d="M2480 435 l0 -225 40 0 40 0 0 225 0 225 -40 0 -40 0 0 -225z"/>
+<path d="M2840 435 l0 -225 45 0 45 0 0 95 0 95 80 0 80 0 0 35 0 35 -80 0
+-80 0 0 60 0 60 105 0 105 0 0 35 0 35 -150 0 -150 0 0 -225z"/>
+<path d="M4010 436 l0 -226 40 0 40 0 0 90 0 90 63 0 62 0 35 -90 35 -90 43 0
+c38 0 43 3 38 18 -4 9 -21 51 -38 92 l-30 76 35 35 c46 46 56 94 31 145 -35
+70 -58 79 -215 82 l-139 4 0 -226z m258 134 c22 -21 28 -55 14 -76 -15 -23
+-53 -34 -121 -34 l-71 0 0 65 0 65 78 0 c65 0 82 -3 100 -20z"/>
+<path d="M4630 435 l0 -225 35 0 35 0 1 193 1 192 65 -192 c57 -171 67 -193
+86 -193 20 0 28 20 82 189 l60 190 3 -190 2 -189 45 0 45 0 0 225 0 226 -67
+-3 -67 -3 -45 -137 c-25 -76 -48 -138 -51 -138 -3 0 -26 62 -51 138 l-45 137
+-67 3 -67 3 0 -226z"/>
+</g>
+</svg>`;
+                const logoImg = new Image();
+                logoImg.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(logoSvgString)));
+
+                logoImg.onload = () => {
+                    // Add logo to PDF
+                    // Adjust x, y, width, height as needed for placement and size in PDF
+                    pdf.addImage(logoImg, 'PNG', 10, 10, 30, 26); // Example: x=10mm, y=10mm, width=30mm, height=26mm
+
+                    // Now add the rest of the content
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+
+                    while (heightLeft >= 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+
+                    pdf.save(currentTexts.pdfFileName);
+                };
+                logoImg.onerror = (err) => {
+                    console.error("Failed to load SVG as image for PDF:", err);
+                    // If logo fails to load, proceed with PDF generation without logo
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+
+                    while (heightLeft >= 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+
+                    pdf.save(currentTexts.pdfFileName);
+                };
+              }).finally(() => { // Ensure button is shown again even if there's an error
+                document.body.style.overflow = originalOverflow; // Restore original overflow
+                if (downloadButton) {
+                    downloadButton.style.display = ''; // Show the button again
+                }
+              });
+            } else {
+              console.error("html2canvas or jspdf not loaded. Please ensure CDN links are included in your HTML file.");
+              document.body.style.overflow = originalOverflow;
+              if (downloadButton) {
+                  downloadButton.style.display = ''; // Show the button again
+              }
+            }
+          };
+
+          // Function to restart the survey
+          const handleRestartSurvey = () => {
+            setDemographics({
+              title: '',
+              age: '',
+              gender: '',
+              companyLocation: '',
+            });
+            setAnswers({});
+            setFinalThoughts('');
+            setIsSurveyCompleted(false);
+            setScoreData(null);
+            setCurrentPage(0); // Go back to demographics page
+          };
+
+          // Render different pages based on currentPage state
+          const renderContent = () => {
+            switch (currentPage) {
+              case 0: // Demographics
+                return (
+                  <div className="bg-white p-8 rounded-lg shadow-lg max-w-2xl w-full">
+                    <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">{currentTexts.demographicsTitle}</h2>
+                    <div className="mb-6">
+                      <label htmlFor="title" className="block text-gray-700 text-sm font-bold mb-2">{currentTexts.unvan}</label>
+                      <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        value={demographics.title}
+                        onChange={handleDemographicChange}
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder={language === 'tr' ? "Örn: Yazılım Geliştirici" : "Ex: Software Developer"}
+                      />
+                    </div>
+                    <div className="mb-6">
+                      <label htmlFor="age" className="block text-gray-700 text-sm font-bold mb-2">{currentTexts.age}</label>
+                      <input
+                        type="number"
+                        id="age"
+                        name="age"
+                        value={demographics.age}
+                        onChange={handleDemographicChange}
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder={language === 'tr' ? "Örn: 30" : "Ex: 30"}
+                      />
+                    </div>
+                    <div className="mb-6">
+                      <label htmlFor="gender" className="block text-gray-700 text-sm font-bold mb-2">{currentTexts.gender}</label>
+                      <select
+                        id="gender"
+                        name="gender"
+                        value={demographics.gender}
+                        onChange={handleDemographicChange}
+                        className="shadow border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">{currentTexts.select}</option>
+                        <option value="Kadın">{currentTexts.female}</option>
+                        <option value="Erkek">{currentTexts.male}</option>
+                        <option value="Belirtmek İstemiyorum">{currentTexts.preferNotToSay}</option>
+                      </select>
+                    </div>
+                    <div className="mb-6"> {/* New input for Company Location */}
+                      <label htmlFor="companyLocation" className="block text-gray-700 text-sm font-bold mb-2">{currentTexts.companyLocation}</label>
+                      <input
+                        type="text"
+                        id="companyLocation"
+                        name="companyLocation"
+                        value={demographics.companyLocation}
+                        onChange={handleDemographicChange}
+                        className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder={language === 'tr' ? "Örn: İstanbul" : "Ex: Istanbul"}
+                      />
+                    </div>
+                    <button
+                      onClick={() => setCurrentPage(1)}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                    >
+                      {currentTexts.startSurvey}
+                    </button>
+                  </div>
+                );
+              case 1: // Survey Questions
+                return (
+                  <div className="bg-white p-8 rounded-lg shadow-lg max-w-4xl w-full">
+                    <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">{currentTexts.surveyTitle}</h2>
+                    {currentSurveyQuestionsData.map((categoryData) => (
+                      <div key={categoryData.category} className="mb-8">
+                        <h3 className="text-2xl font-bold text-blue-600 mb-6 border-b-2 pb-2 border-blue-200">{categoryData.category}</h3>
+                        {categoryData.questions.map((q) => (
+                          <SurveyQuestion
+                            key={q.id}
+                            question={q}
+                            selectedAnswer={answers[q.id]}
+                            onAnswerChange={handleAnswerChange}
+                            currentAnswerOptions={currentAnswerOptions}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                    <div className="flex justify-between mt-8">
+                      <button
+                        onClick={() => setCurrentPage(0)}
+                        className="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                      >
+                        {currentTexts.back}
+                      </button>
+                      <button
+                        onClick={() => setCurrentPage(2)}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                        disabled={!allQuestionsAnswered}
+                      >
+                        {currentTexts.finalThoughtsAndFinish}
+                      </button>
+                    </div>
+                  </div>
+                );
+              case 2: // Final Thoughts
+                return (
+                  <div className="bg-white p-8 rounded-lg shadow-lg max-w-2xl w-full">
+                    <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">{currentTexts.finalThoughtsTitle}</h2>
+                    <textarea
+                      className="w-full p-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y min-h-[150px] text-gray-700"
+                      placeholder={currentTexts.finalThoughtsPlaceholder}
+                      value={finalThoughts}
+                      onChange={(e) => setFinalThoughts(e.target.value)}
+                    ></textarea>
+                    <div className="flex justify-between mt-8">
+                      <button
+                        onClick={() => setCurrentPage(1)}
+                        className="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                      >
+                        {currentTexts.back}
+                      </button>
+                      <button
+                        onClick={handleSubmitSurvey}
+                        className="bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                      >
+                        {currentTexts.completeSurvey}
+                      </button>
+                    </div>
+                  </div>
+                );
+              case 3: // Results
+                return (
+                  <div className="bg-white p-8 rounded-lg shadow-lg max-w-4xl w-full" id="survey-results-content">
+                    <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">{currentTexts.surveyResultsTitle}</h2>
+
+                    <div className="mb-8 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                      <h3 className="text-xl font-semibold text-blue-800 mb-4">{currentTexts.demographicsInfo}</h3>
+                      <p className="text-gray-700 mb-2"><span className="font-medium">{currentTexts.unvan}</span> {demographics.title || currentTexts.notSpecified}</p>
+                      <p className="text-gray-700 mb-2"><span className="font-medium">{currentTexts.age}</span> {demographics.age || currentTexts.notSpecified}</p>
+                      <p className="text-gray-700 mb-2"><span className="font-medium">{currentTexts.gender}</span> {demographics.gender || currentTexts.notSpecified}</p>
+                      <p className="text-gray-700"><span className="font-medium">{currentTexts.companyLocation}</span> {demographics.companyLocation || currentTexts.notSpecified}</p>
+                    </div>
+
+                    {scoreData && (
+                      <div className="mb-8 p-4 bg-green-50 rounded-lg border border-green-200 text-center">
+                        <h3 className="text-2xl font-bold text-green-800 mb-3">{currentTexts.wellbeingScore}</h3>
+                        <p className="text-4xl font-extrabold text-green-700 mb-2">{scoreData.normalizedScore}%</p>
+                        <p className="text-lg text-gray-700 mb-4">({currentTexts.totalScore} {scoreData.totalScore} / {scoreData.maxPossibleScore})</p>
+                        <p className="text-xl font-semibold text-green-800">{scoreData.scoreInterpretation}</p>
+                      </div>
+                    )}
+
+                    <div className="mb-8 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                      <h3 className="text-xl font-semibold text-gray-800 mb-4">{currentTexts.surveyAnswers}</h3>
+                      {currentSurveyQuestionsData.map((categoryData) => (
+                        <div key={categoryData.category} className="mb-6">
+                          <h4 className="text-lg font-bold text-gray-700 mb-3 border-b pb-1 border-gray-300">{categoryData.category}</h4>
+                          {categoryData.questions.map((q) => (
+                            <p key={q.id} className="text-gray-600 mb-1 text-sm">
+                              <span className="font-medium">{q.text}</span>: {currentAnswerOptions.find(opt => opt.value === answers[q.id])?.label || currentTexts.notSpecified}
+                            </p>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mb-8 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                      <h3 className="text-xl font-semibold text-yellow-800 mb-4">{currentTexts.finalThoughtsSection}</h3>
+                      <p className="text-gray-700 italic">{finalThoughts || currentTexts.noFinalThoughts}</p>
+                    </div>
+
+                    {/* This button is now hidden during PDF generation */}
+                    <div className="flex justify-center mt-8">
+                      <button
+                        id="download-pdf-button" // Added ID for hiding
+                        onClick={downloadPdf}
+                        className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105 flex items-center"
+                      >
+                        <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l3-3m-3 3l-3-3m-3 8h12a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                        {currentTexts.downloadPdf}
+                      </button>
+                    </div>
+                  </div>
+                );
+              default:
+                return null;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-gray-100 font-inter flex flex-col items-center py-10 px-4 sm:px-6 lg:px-8">
+              {/* Simple Header/Sidebar Placeholder */}
+              <header className="w-full max-w-4xl header-gradient text-white p-4 rounded-lg shadow-md mb-8 flex justify-between items-center"> {/* Added header-gradient class */}
+                <div className="flex items-center">
+                  {/* Company Logo - SVG embedded directly */}
+                  <svg version="1.0" xmlns="http://www.w3.org/2000/svg"
+                    width="90" height="80" viewBox="0 0 597.000000 525.000000"
+                    preserveAspectRatio="xMidYMid meet" className="mr-4 rounded">
+                    <g transform="translate(0.000000,500.000000) scale(0.103000,-0.103000)"
+                    fill="#FFFFFF" stroke="none"> {/* Changed fill to #FFFFFF */}
+                    <path d="M3375 5132 c-16 -37 -95 -211 -176 -387 -541 -1180 -982 -1991 -1494
+                    -2753 -115 -172 -310 -464 -432 -650 l-221 -336 -134 -17 c-392 -49 -643 -148
+                    -823 -324 -64 -62 -85 -105 -85 -172 0 -155 229 -266 449 -219 221 47 439 225
+                    639 522 l41 61 178 12 c98 7 259 21 358 31 645 68 1355 84 2270 49 690 -26
+                    1296 -103 1797 -230 66 -16 122 -28 124 -26 6 6 -245 82 -416 126 -693 180
+                    -1623 271 -2766 271 -441 0 -630 -7 -1004 -40 -376 -32 -434 -35 -425 -19 51
+                    86 288 456 445 694 206 314 376 590 527 860 389 692 776 1536 1119 2439 66
+                    173 81 228 29 108z m-2491 -4363 c-82 -104 -232 -240 -310 -281 -75 -39 -167
+                    -68 -219 -68 -47 0 -131 28 -161 53 -23 20 -25 26 -15 45 22 41 136 124 246
+                    177 131 65 363 129 478 134 l28 1 -47 -61z"/>
+                    <path d="M4542 2485 c-12 -9 -29 -29 -37 -45 -18 -34 -20 -137 -4 -210 6 -28
+                    9 -53 7 -56 -3 -2 -58 -15 -124 -28 -161 -33 -243 -60 -292 -96 -61 -44 -78
+                    -30 -85 69 -4 42 -9 102 -13 134 l-7 57 57 0 c43 0 64 -5 87 -22 44 -33 118
+                    -32 153 1 35 33 36 88 2 120 -30 28 -166 61 -253 61 -114 0 -189 -53 -200
+                    -141 -3 -22 0 -80 7 -129 11 -75 11 -92 -1 -106 -37 -44 -386 -254 -423 -254
+                    -18 0 -18 7 -14 113 4 94 9 121 32 168 18 40 26 72 26 112 0 48 -4 58 -26 76
+                    -15 12 -38 21 -53 21 -37 0 -87 -34 -107 -72 -18 -34 -77 -92 -249 -242 -194
+                    -171 -280 -236 -310 -236 -33 0 -37 -13 55 200 72 168 94 217 131 282 25 46
+                    16 69 -41 98 -77 39 -122 21 -136 -55 -7 -40 -94 -259 -154 -390 -76 -165 -12
+                    -295 146 -295 87 1 122 23 380 246 l142 122 4 -97 c5 -122 30 -174 98 -208 39
+                    -20 50 -21 85 -12 74 21 337 164 432 235 17 13 37 24 44 24 25 0 -30 -45 -171
+                    -140 -80 -53 -163 -117 -186 -142 -54 -58 -78 -122 -72 -189 6 -62 30 -97 89
+                    -127 38 -21 54 -23 124 -19 93 6 155 27 279 97 93 52 91 52 117 8 15 -27 95
+                    -70 158 -84 89 -21 246 -18 327 7 136 42 220 111 260 214 22 58 15 196 -13
+                    278 l-20 57 41 11 c23 5 73 19 112 30 38 10 73 19 77 19 3 0 3 -31 0 -70 -5
+                    -61 -3 -75 21 -123 44 -91 118 -127 261 -127 159 0 277 51 395 170 83 83 132
+                    169 151 264 21 101 -19 193 -104 239 -37 19 -57 22 -167 22 -111 0 -135 -3
+                    -213 -29 -49 -16 -143 -60 -210 -99 -67 -38 -145 -78 -174 -88 -68 -23 -244
+                    -71 -248 -67 -10 12 -76 206 -81 239 l-7 41 69 -35 c38 -19 81 -36 94 -38 39
+                    -5 68 17 80 60 18 67 -14 113 -91 127 -18 4 -56 18 -83 31 -64 32 -143 40
+                    -174 18z m1136 -331 c21 -14 23 -21 18 -57 -16 -96 -116 -219 -221 -270 -95
+                    -47 -216 -56 -272 -21 -27 17 -30 54 -11 118 15 48 121 165 184 202 87 51 245
+                    65 302 28z m-1100 -154 c2 -11 -24 -28 -84 -55 -107 -48 -233 -123 -296 -175
+                    -37 -32 -47 -36 -52 -24 -10 25 -7 124 4 145 20 37 119 71 325 113 82 17 99
+                    16 103 -4z m85 -227 c25 -90 27 -105 17 -148 -12 -52 -59 -96 -136 -125 -111
+                    -44 -324 -25 -332 28 -4 28 79 117 157 169 67 45 239 132 262 133 11 0 21 -18
+                    32 -57z m-673 -77 c0 -84 -15 -101 -141 -166 -77 -40 -116 -53 -160 -57 -55
+                    -5 -59 -4 -59 15 0 32 60 85 201 178 71 47 131 89 134 95 14 22 25 -6 25 -65z"/>
+                    <path d="M3498 660 c-85 -25 -138 -112 -138 -224 0 -155 93 -251 223 -232 65
+                    10 108 42 140 105 49 98 29 252 -41 314 -43 39 -124 55 -184 37z m111 -76 c34
+                    -24 51 -74 51 -149 0 -107 -37 -165 -105 -165 -68 0 -105 58 -105 165 0 107
+                    37 165 105 165 17 0 41 -7 54 -16z"/>
+                    <path d="M1250 485 c0 -197 8 -233 59 -260 75 -39 176 -27 226 25 l30 31 3
+                    190 3 189 -30 0 -31 0 0 -142 c-1 -158 -9 -213 -37 -233 -26 -21 -87 -18 -114
+                    4 -23 19 -24 24 -27 195 l-3 176 -40 0 -39 0 0 -175z"/>
+                    <path d="M1850 435 l0 -225 35 0 35 0 2 160 3 159 98 -159 99 -160 39 0 39 0
+                    0 225 0 225 -30 0 -29 0 -3 -155 -3 -156 -95 155 -95 155 -47 1 -48 0 0 -225z"/>
+                    <path d="M2480 435 l0 -225 40 0 40 0 0 225 0 225 -40 0 -40 0 0 -225z"/>
+                    <path d="M2840 435 l0 -225 45 0 45 0 0 95 0 95 80 0 80 0 0 35 0 35 -80 0
+                    -80 0 0 60 0 60 105 0 105 0 0 35 0 35 -150 0 -150 0 0 -225z"/>
+                    <path d="M4010 436 l0 -226 40 0 40 0 0 90 0 90 63 0 62 0 35 -90 35 -90 43 0
+                    c38 0 43 3 38 18 -4 9 -21 51 -38 92 l-30 76 35 35 c46 46 56 94 31 145 -35
+                    70 -58 79 -215 82 l-139 4 0 -226z m258 134 c22 -21 28 -55 14 -76 -15 -23
+                    -53 -34 -121 -34 l-71 0 0 65 0 65 78 0 c65 0 82 -3 100 -20z"/>
+                    <path d="M4630 435 l0 -225 35 0 35 0 1 193 1 192 65 -192 c57 -171 67 -193
+                    86 -193 20 0 28 20 82 189 l60 190 3 -190 2 -189 45 0 45 0 0 225 0 226 -67
+                    -3 -67 -3 -45 -137 c-25 -76 -48 -138 -51 -138 -3 0 -26 62 -51 138 l-45 137
+                    -67 3 -67 3 0 -226z"/>
+                    </g>
+                  </svg>
+                  <div>
+                    <h1 className="text-4xl font-extrabold tracking-tight">{currentTexts.title}</h1>
+                    <p className="text-blue-200 mt-2">{currentTexts.subtitle}</p>
+                  </div>
+                </div>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => setLanguage('tr')}
+                    className={`px-4 py-2 rounded-lg font-semibold ${language === 'tr' ? 'bg-blue-700 text-white' : 'bg-blue-500 text-blue-100 hover:bg-blue-600'}`}
+                  >
+                    Türkçe
+                  </button>
+                  <button
+                    onClick={() => setLanguage('en')}
+                    className={`px-4 py-2 rounded-lg font-semibold ${language === 'en' ? 'bg-blue-700 text-white' : 'bg-blue-500 text-blue-100 hover:bg-blue-600'}`}
+                  >
+                    English
+                  </button>
+                  {/* Restart Survey Button */}
+                  <button
+                    onClick={handleRestartSurvey}
+                    className="px-4 py-2 rounded-lg font-semibold bg-red-500 text-white hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 transition duration-300 ease-in-out transform hover:scale-105"
+                  >
+                    {currentTexts.restartSurvey}
+                  </button>
+                </div>
+              </header>
+
+              <main className="flex-grow flex justify-center items-start w-full">
+                {renderContent()}
+              </main>
+            </div>
+          );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D GLB Viewer - Interactive Texture Editor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Tailwind's gray-900 */
+        }
+        #message-box {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background-color: rgba(16, 185, 129, 0.8); /* Tailwind's emerald-500 */
+            color: white;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            display: none;
+            transition: opacity 0.5s;
+        }
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .texture-item:hover {
+            background-color: #374151; /* gray-700 */
+        }
+        .texture-item.selected {
+            border-left: 4px solid #6366f1; /* indigo-500 */
+            background-color: #374151;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen text-white">
+
+    <div id="message-box"></div>
+
+    <aside class="w-72 bg-gray-800 p-6 flex flex-col justify-between shadow-2xl">
+        <div class="flex-1 overflow-y-auto">
+            <h1 class="text-3xl font-bold mb-6 text-indigo-400">LuluFas Next Gen 3D Viewer</h1>
+            
+            <div class="mb-6">
+                <label for="glb-file" class="block text-sm font-medium text-gray-300 mb-2">Upload a GLB File</label>
+                <input type="file" id="glb-file" accept=".glb"
+                       class="block w-full text-sm text-gray-400
+                              file:mr-4 file:py-2 file:px-4
+                              file:rounded-full file:border-0
+                              file:text-sm file:font-semibold
+                              file:bg-indigo-50 file:text-indigo-700
+                              hover:file:bg-indigo-100 cursor-pointer"/>
+            </div>
+
+            <div class="space-y-3 mb-6">
+                <button id="snapshot-btn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                    Take Snapshot (.png)
+                </button>
+                <button id="reset-btn"
+                        class="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-lg transition duration-300 ease-in-out">
+                    Clear & Reset
+                </button>
+            </div>
+            
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold mb-3 text-gray-200 border-b border-gray-600 pb-2">Lighting Controls</h2>
+                <label for="spotlight-toggle" class="flex items-center justify-between cursor-pointer">
+                    <span class="text-sm font-medium text-gray-300">Camera Spotlight</span>
+                    <div class="relative">
+                        <input type="checkbox" id="spotlight-toggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold mb-3 text-gray-200 border-b border-gray-600 pb-2 flex justify-between items-center">
+                    Texture Layers
+                    <span id="texture-count" class="text-xs font-normal bg-indigo-500 text-white px-2 py-0.5 rounded-full">0</span>
+                </h2>
+                <div id="texture-layers-panel" class="space-y-1">
+                    <p id="no-texture-msg" class="text-sm text-gray-400">Load a model to see textures.</p>
+                </div>
+            </div>
+
+            </div>
+
+        <div class="mt-4 p-4 rounded-lg bg-gray-700 text-sm text-gray-300">
+            <p>• Use your mouse to rotate.</p>
+            <p>• The camera will stay focused on the object.</p>
+            <p>• Toggle the spotlight for extra light.</p>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col p-4 bg-gray-900 relative">
+        <div id="canvas-container" class="flex-1 bg-gray-900 rounded-xl shadow-inner border border-gray-700 relative mb-4">
+            <div id="loading-spinner" class="absolute inset-0 flex items-center justify-center text-indigo-400 text-xl hidden">
+                <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-indigo-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Loading...
+            </div>
+            <canvas id="canvas"></canvas>
+        </div>
+        
+        <div id="texture-editor-panel" class="h-64 bg-gray-800 p-4 rounded-xl shadow-inner border border-gray-700 hidden flex-shrink-0">
+            <h3 class="text-lg font-semibold text-gray-200 mb-2 border-b border-gray-600 pb-1">Texture Editor: <span id="current-texture-name" class="text-indigo-400">None Selected</span></h3>
+            <div class="flex h-full">
+                <div class="w-1/2 h-full relative bg-gray-700 rounded-lg mr-4 flex items-center justify-center">
+                    <canvas id="texture-editor-canvas" class="max-w-full max-h-full border border-gray-600 rounded-md"></canvas>
+                    <p class="absolute text-gray-400 text-sm p-2">2D Texture Editor Canvas - Drawing/Text/Image goes here (Advanced Feature)</p>
+                </div>
+                <div class="w-1/2 text-sm text-gray-300">
+                    <p>✏️ **Tools Placeholder:**</p>
+                    <ul class="list-disc list-inside ml-2">
+                        <li>Brush/Sketch Tool</li>
+                        <li>Text Input Tool</li>
+                        <li>Image Upload Tool</li>
+                        <li>Layer Management</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // Set up the scene, camera, and renderer
+        let scene, camera, renderer, model, cameraSpotlight; 
+        let controls;
+        let materials = []; // NEW: Array to store all unique materials
+        let selectedMaterial = null; // NEW: Track the currently selected material/texture
+        
+        const canvasContainer = document.getElementById('canvas-container');
+        const canvas = document.getElementById('canvas');
+        const glbInput = document.getElementById('glb-file');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const messageBox = document.getElementById('message-box');
+        const snapshotButton = document.getElementById('snapshot-btn');
+        const resetButton = document.getElementById('reset-btn');
+        const spotlightToggle = document.getElementById('spotlight-toggle');
+        
+        // NEW Elements
+        const textureLayersPanel = document.getElementById('texture-layers-panel');
+        const noTextureMsg = document.getElementById('no-texture-msg');
+        const textureCountSpan = document.getElementById('texture-count');
+        const textureEditorPanel = document.getElementById('texture-editor-panel');
+        const currentTextureName = document.getElementById('current-texture-name');
+        const textureEditorCanvas = document.getElementById('texture-editor-canvas');
+
+
+        // --- Core Functions ---
+        
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a202c);
+
+            camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+            camera.position.set(0, 1, 3);
+
+            renderer = new THREE.WebGLRenderer({
+                canvas: canvas,
+                antialias: true,
+                preserveDrawingBuffer: true
+            });
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            directionalLight.position.set(0, 5, 5);
+            scene.add(directionalLight);
+
+            cameraSpotlight = new THREE.SpotLight(0xffffff, 0, 0, Math.PI / 8, 0.3, 2); 
+            cameraSpotlight.position.set(0, 0, 0.5); 
+            camera.add(cameraSpotlight); 
+            cameraSpotlight.target.position.set(0, 0, -1);
+            camera.add(cameraSpotlight.target);
+            scene.add(camera); 
+            
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minPolarAngle = 0;
+            controls.maxPolarAngle = Math.PI;
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+        
+        function onWindowResize() {
+            camera.aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        // --- File Upload and Model Logic ---
+
+        function showMessage(text, isError = false) {
+            messageBox.textContent = text;
+            messageBox.style.backgroundColor = isError ? 'rgba(220, 38, 38, 0.8)' : 'rgba(16, 185, 129, 0.8)';
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, 3000);
+        }
+        
+        function centerAndFrameModel(loadedModel) {
+            const box = new THREE.Box3().setFromObject(loadedModel);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+            cameraZ *= 1.5;
+
+            controls.reset();
+            camera.position.set(center.x, center.y + size.y / 4, center.z + cameraZ);
+            controls.target.copy(center);
+            controls.update();
+        }
+        
+        function removeCurrentModel() {
+            if (model) {
+                scene.remove(model);
+                model.traverse(child => {
+                    if (child.isMesh) {
+                        if (child.material.map) child.material.map.dispose();
+                        child.material.dispose();
+                        child.geometry.dispose();
+                    }
+                });
+            }
+            model = null;
+            materials = []; // Clear materials list
+            clearTexturePanel();
+            hideTextureEditor();
+            removeUVRedLine();
+        }
+
+        function loadGLBFile(file) {
+            if (!file) return;
+            loadingSpinner.classList.remove('hidden');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const loader = new THREE.GLTFLoader();
+                loader.load(e.target.result, gltf => {
+                    removeCurrentModel();
+                    model = gltf.scene;
+                    scene.add(model);
+                    centerAndFrameModel(model);
+                    extractAndListTextures(model); // NEW: Extract and list textures
+                    showMessage('GLB model loaded successfully!');
+                    loadingSpinner.classList.add('hidden');
+                }, undefined, error => {
+                    console.error('Error loading GLB:', error);
+                    showMessage('Error loading GLB file.', true);
+                    loadingSpinner.classList.add('hidden');
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- NEW: Texture/Material Management ---
+
+        function extractAndListTextures(loadedModel) {
+            materials = [];
+            loadedModel.traverse(child => {
+                if (child.isMesh) {
+                    const material = Array.isArray(child.material) ? child.material : [child.material];
+                    material.forEach(mat => {
+                        // Check if the material has a texture and is not already in the list
+                        if (mat.map && !materials.some(m => m.uuid === mat.uuid)) {
+                            materials.push(mat);
+                        } else if (mat.map === null && !materials.some(m => m.uuid === mat.uuid)) {
+                             // Also list materials without a map for completeness, maybe a color
+                             materials.push(mat);
+                        }
+                    });
+                }
+            });
+            
+            renderTexturePanel();
+        }
+
+        function clearTexturePanel() {
+            textureLayersPanel.innerHTML = '';
+            textureLayersPanel.appendChild(noTextureMsg);
+            noTextureMsg.classList.remove('hidden');
+            textureCountSpan.textContent = '0';
+        }
+
+        function renderTexturePanel() {
+            clearTexturePanel();
+            if (materials.length === 0) return;
+
+            noTextureMsg.classList.add('hidden');
+            textureCountSpan.textContent = materials.length;
+
+            materials.forEach((material, index) => {
+                const materialName = material.name || `Material ${index + 1}`;
+                const hasTexture = material.map ? ' (Texture)' : ' (Color Only)';
+                
+                const item = document.createElement('div');
+                item.className = 'texture-item p-2 cursor-pointer rounded-lg text-sm transition duration-150';
+                item.dataset.uuid = material.uuid;
+                item.innerHTML = `<p class="truncate">${materialName}${hasTexture}</p>`;
+                
+                item.addEventListener('click', () => selectTexture(material));
+                textureLayersPanel.appendChild(item);
+            });
+        }
+
+        function selectTexture(material) {
+            // 1. Update selection in the UI
+            selectedMaterial = material;
+            document.querySelectorAll('.texture-item').forEach(item => {
+                item.classList.remove('selected');
+                if (item.dataset.uuid === material.uuid) {
+                    item.classList.add('selected');
+                }
+            });
+            
+            // 2. Show/update the texture editor
+            showTextureEditor(material);
+
+            // 3. Highlight the UVs on the 3D model (The "red line" feature)
+            highlightTextureUVs(material); // NEW FUNCTION CALL
+
+            showMessage(`Selected: ${material.name || 'Material'}`);
+        }
+
+        function showTextureEditor(material) {
+             textureEditorPanel.classList.remove('hidden');
+             currentTextureName.textContent = material.name || 'Material';
+
+             if (material.map) {
+                 // **ADVANCED LOGIC GOES HERE:**
+                 // Load material.map.image into the 2D canvas for editing.
+                 // For now, we'll just resize the placeholder canvas.
+                 textureEditorCanvas.width = 512; // Example size
+                 textureEditorCanvas.height = 512;
+                 const ctx = textureEditorCanvas.getContext('2d');
+                 ctx.clearRect(0, 0, textureEditorCanvas.width, textureEditorCanvas.height);
+                 
+                 // If the texture is a regular image, draw it
+                 if (material.map.image) {
+                    ctx.drawImage(material.map.image, 0, 0, textureEditorCanvas.width, textureEditorCanvas.height);
+                 }
+                 // Add placeholder text/sketch logic
+                 ctx.font = '24px Arial';
+                 ctx.fillStyle = 'red';
+                 ctx.fillText('Selected Texture', 10, 40);
+             } else {
+                 textureEditorCanvas.width = 200;
+                 textureEditorCanvas.height = 100;
+                 const ctx = textureEditorCanvas.getContext('2d');
+                 ctx.clearRect(0, 0, textureEditorCanvas.width, textureEditorCanvas.height);
+                 ctx.font = '16px Arial';
+                 ctx.fillStyle = 'gray';
+                 ctx.fillText('No Image Map', 10, 50);
+             }
+        }
+        
+        function hideTextureEditor() {
+            textureEditorPanel.classList.add('hidden');
+            currentTextureName.textContent = 'None Selected';
+        }
+
+        let uvWireframe = null;
+
+        function removeUVRedLine() {
+            if (uvWireframe) {
+                scene.remove(uvWireframe);
+                uvWireframe.geometry.dispose();
+                uvWireframe.material.dispose();
+                uvWireframe = null;
+            }
+        }
+        
+        /**
+         * The core of the "red line" feature. This is the most complex part of the request.
+         * The implementation here is a SIMPLIFIED PLACEHOLDER.
+         * A full implementation would require finding all meshes using this material
+         * and creating a custom geometry (or using THREE.WireframeGeometry)
+         * that respects the UV boundaries, or more typically, a custom shader.
+         */
+        function highlightTextureUVs(material) {
+            removeUVRedLine(); // Clear previous highlight
+
+            if (!model) return;
+
+            // Find all meshes that use this material
+            const meshesToHighlight = [];
+            model.traverse(child => {
+                if (child.isMesh) {
+                    const materialsToCheck = Array.isArray(child.material) ? child.material : [child.material];
+                    if (materialsToCheck.some(mat => mat.uuid === material.uuid)) {
+                        meshesToHighlight.push(child);
+                    }
+                }
+            });
+
+            if (meshesToHighlight.length === 0) return;
+
+            // *** Simplified Wireframe Implementation ***
+            // This will show a general wireframe, NOT a wireframe that follows
+            // the 2D texture pattern as a red line, which is significantly harder.
+            
+            const group = new THREE.Group();
+            meshesToHighlight.forEach(mesh => {
+                if (mesh.geometry.isBufferGeometry) {
+                    // Create an edge geometry (WireframeGeometry) to visualize boundaries
+                    const wireframe = new THREE.WireframeGeometry(mesh.geometry);
+                    
+                    const line = new THREE.LineSegments(wireframe, new THREE.LineBasicMaterial({ 
+                        color: 0xff0000, // Red line
+                        linewidth: 2 
+                    }));
+                    line.applyMatrix4(mesh.matrixWorld); // Inherit world transformation
+                    group.add(line);
+                }
+            });
+
+            uvWireframe = group;
+            scene.add(uvWireframe);
+            showMessage('Wireframe (UV boundary placeholder) activated.', false);
+        }
+
+
+        // --- Feature Functions ---
+
+        function takeSnapshot() {
+            try {
+                renderer.render(scene, camera);
+                const dataURL = renderer.domElement.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.href = dataURL;
+                link.download = `3d-snapshot-${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showMessage('Snapshot downloaded!');
+            } catch (e) {
+                console.error('Snapshot failed:', e);
+                showMessage('Could not take snapshot.', true);
+            }
+        }
+        
+        function resetScene() {
+            removeCurrentModel();
+            centerAndFrameModel(new THREE.Object3D()); // Reset camera to origin
+            showMessage('Scene cleared. Ready for a new file.');
+            glbInput.value = '';
+        }
+
+        // --- Event Listeners ---
+        
+        glbInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            loadGLBFile(file);
+        });
+
+        snapshotButton.addEventListener('click', takeSnapshot);
+        resetButton.addEventListener('click', resetScene);
+
+        spotlightToggle.addEventListener('change', (event) => {
+            if (event.target.checked) {
+                cameraSpotlight.intensity = 4.0;
+                showMessage('Camera spotlight enabled.');
+            } else {
+                cameraSpotlight.intensity = 0;
+                showMessage('Camera spotlight disabled.');
+            }
+        });
+        
+        window.onload = function () {
+            init();
+            animate();
+            showMessage('Welcome! Upload a GLB file to begin.');
+        }
+
+    </script>
+
+</body>
+</html>
